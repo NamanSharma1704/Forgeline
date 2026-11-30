@@ -535,15 +535,15 @@ button.shape:focus-visible,
   margin-right: -0.22em;
 }
 
-/* The emblem is drawn (the app icon's glyph), so it renders the same on every platform. Gold, unlit. */
+/* The emblem is the crest (the app icon's artwork), drawn inline so it renders the same everywhere.
+   It carries its own dark panel, so it reads the same in both themes; hover lifts it a little. */
 .wordmark__emblem {
   flex: none;
-  color: var(--gold);
-  transition: color var(--dur-fast) var(--ease-out);
+  transition: filter var(--dur-fast) var(--ease-out);
 }
 
 .wordmark:hover .wordmark__emblem {
-  color: var(--gold-bright);
+  filter: brightness(1.15);
 }
 
 /* The current screen's name beside the emblem, after a steel divider. */
