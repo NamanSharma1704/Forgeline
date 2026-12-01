@@ -73,7 +73,15 @@ export const arsenalActions = {
   setQty: (slug: string, qty: number) => commit(setQty(snapshot(), slug, qty, now())),
   setFavourite: (slug: string, favourite: boolean) =>
     commit(setFavourite(snapshot(), slug, favourite, now())),
-  replace: (next: StoredArsenal) => commit({ ...next, updatedAt: now() }),
+  /**
+   * Save a whole arsenal in one change: a loaded file, a screenshot scan, an Undo. Returns what
+   * was saved, so a caller can tell later whether anything has changed since.
+   */
+  replace: (next: StoredArsenal): StoredArsenal => {
+    const saved = { ...next, updatedAt: now() };
+    commit(saved);
+    return saved;
+  },
   clear: () => commit({ ...EMPTY_ARSENAL, updatedAt: now() }),
 };
 

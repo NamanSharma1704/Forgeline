@@ -1,9 +1,11 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { SLOT_LABEL, type OwnershipStatus, type Slot } from '@/data/types';
 import { VARIANT_LABEL, VARIANT_ORDER, type Variant } from '@/data/variants';
+import type { OcrAssets } from '@/ocr/assets';
 import { normalise } from '@/search/rank';
 import {
   ArsenalFileError,
@@ -32,6 +34,33 @@ import { WeaponArt, type ArtWeapon } from './WeaponArt';
  * My Arsenal (spec 5.4). Opens on the 87 recipe weapons, the ones that decide every Keep or Safe
  * (docs/spec-review.md gap 7); all 621 are one filter away.
  */
+
+// The screenshot scanner (build plan 12.9) loads only when opened, and its OCR engine only when a
+// scan starts, so this page ships neither.
+const InventoryScanner = dynamic(() => import('./InventoryScanner').then((m) => m.InventoryScanner), {
+  ssr: false,
+  loading: () => (
+    <section className="scanner panel">
+      <p className="muted">Opening the scanner…</p>
+    </section>
+  ),
+});
+
+const TEXT_INPUTS = new Set(['text', 'search', 'email', 'number', 'password', 'tel', 'url']);
+
+/** Where a paste is the player typing, not a screenshot for the scanner. */
+const isTextEntry = (target: EventTarget | null) =>
+  target instanceof HTMLTextAreaElement ||
+  (target instanceof HTMLInputElement && TEXT_INPUTS.has(target.type)) ||
+  (target instanceof HTMLElement && target.isContentEditable);
+
+function pastedImages(event: ClipboardEvent): File[] {
+  const items = [...(event.clipboardData?.items ?? [])];
+  return items
+    .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
+    .map((item) => item.getAsFile())
+    .filter((file): file is File => file !== null);
+}
 
 export type RecipeRole = 'ingredient' | 'target' | 'both' | 'none';
 
@@ -99,9 +128,11 @@ type FileState =
 export function ArsenalManager({
   rows,
   starters,
+  ocr,
 }: {
   rows: readonly ArsenalRow[];
   starters: readonly ArsenalRow[];
+  ocr: OcrAssets;
 }) {
   const id = useId();
   const { ready, arsenal } = useArsenal();
@@ -120,6 +151,23 @@ export function ArsenalManager({
   const [setupOpen, setSetupOpen] = useState(false);
   const [file, setFile] = useState<FileState>({ kind: 'idle' });
   const fileInput = useRef<HTMLInputElement>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [pasted, setPasted] = useState<{ id: number; files: File[] } | null>(null);
+
+  // Ctrl+V anywhere on the page with a screenshot on the clipboard opens the scanner with it.
+  useEffect(() => {
+    let batch = 0;
+    const onPaste = (event: ClipboardEvent) => {
+      if (isTextEntry(event.target)) return;
+      const files = pastedImages(event);
+      if (files.length === 0) return;
+      event.preventDefault();
+      setScannerOpen(true);
+      setPasted({ id: ++batch, files });
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, []);
 
   const known = useMemo(() => new Set(rows.map((row) => row.slug)), [rows]);
   const recipeRows = useMemo(() => rows.filter((row) => row.role !== 'none'), [rows]);
@@ -260,6 +308,18 @@ export function ArsenalManager({
         </p>
       </section>
 
+      {scannerOpen && (
+        <InventoryScanner
+          rows={rows}
+          ocr={ocr}
+          incoming={pasted}
+          onClose={() => {
+            setScannerOpen(false);
+            setPasted(null);
+          }}
+        />
+      )}
+
       {setupOpen ? (
         <QuickSetup rows={recipeRows} onClose={() => setSetupOpen(false)} />
       ) : (
@@ -282,6 +342,16 @@ export function ArsenalManager({
                 </p>
                 <button type="button" className="button" onClick={() => setSetupOpen(true)}>
                   Start quick setup
+                </button>
+              </div>
+              <div className="setup-panel__part">
+                <h2 className="setup-panel__heading">Have screenshots?</h2>
+                <p className="muted">
+                  Paste screenshots of your Inventory or Profile here with Ctrl+V. Forgeline reads the
+                  weapon names in this browser, and you check them before anything is saved.
+                </p>
+                <button type="button" className="button button--quiet" onClick={() => setScannerOpen(true)}>
+                  Scan screenshots
                 </button>
               </div>
               {starters.length > 0 && (
@@ -417,6 +487,10 @@ export function ArsenalManager({
           <button type="button" className="button button--small" onClick={() => fileInput.current?.click()}>
             <Icon name="upload" size={18} />
             Load a file
+          </button>
+          <button type="button" className="button button--small" onClick={() => setScannerOpen(true)}>
+            <Icon name="grid" size={18} />
+            Scan screenshots
           </button>
           <input
             ref={fileInput}

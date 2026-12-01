@@ -1,0 +1,23 @@
+{
+  "source": "inventory",
+  "weapons": {
+    "bolto": 2,
+    "lato": 1,
+    "akbolto": 1,
+    "braton-prime": 1,
+    "mk1-braton": 1,
+    "dual-skana": 1,
+    "kuva-bramma": 1,
+    "hystrix": 1,
+    "viper": 1,
+    "ax-52": 1,
+    "skana": 1,
+    "lex": 1,
+    "lex-prime": 1,
+    "dark-split-sword": 1,
+    "braton": 1,
+    "twin-vipers": 1,
+    "paris-prime": 1
+  },
+  "note": "Synthetic: drawn by scripts/make-synthetic-screen.mjs, not a game screenshot. It proves the pipeline runs end to end, not accuracy on real screens."
+}

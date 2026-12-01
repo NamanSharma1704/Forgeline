@@ -47,3 +47,17 @@ Forgeline_Website_Spec.md
 
 # Generated data and images are committed on purpose, so a deploy never depends on an upstream server.
 # data/index.json, data/images.manifest.json and public/img are part of the deploy.
+
+# OCR files for the screenshot scanner, copied from node_modules by scripts/copy-ocr-assets.mjs
+public/ocr/
+
+# The player's own game screenshots for scoring the scanner (npm run ocr:eval). Never committed:
+# they are personal captures, and Profile screens show the in-game name.
+captures/
+
+# Screenshots for scoring the scanner stay local: Profile screens show the player's in-game name.
+# Their expected lists and the recorded OCR output are committed.
+tests/fixtures/ocr/*.png
+tests/fixtures/ocr/*.jpg
+tests/fixtures/ocr/*.jpeg
+tests/fixtures/ocr/*.webp

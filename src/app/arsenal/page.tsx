@@ -5,6 +5,7 @@ import { shareMetadata } from '@/data/site';
 import type { Weapon } from '@/data/types';
 import { variantOf } from '@/data/variants';
 import { allWeapons, getWeapon } from '@/data/weapons';
+import { ocrAssets } from '@/ocr/assets';
 
 const title = 'My Arsenal';
 const description =
@@ -52,7 +53,7 @@ export default function ArsenalPage() {
         title="My Arsenal"
         context="What you own and what you have mastered. Saved in this browser; every verdict on the site follows it."
       />
-      <ArsenalManager rows={rows} starters={starters} />
+      <ArsenalManager rows={rows} starters={starters} ocr={ocrAssets()} />
     </>
   );
 }

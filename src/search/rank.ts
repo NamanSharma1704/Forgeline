@@ -74,7 +74,7 @@ export function editDistance(a: string, b: string, cap = 3): number {
 }
 
 /** Typos allowed for a query of this length: none for very short ones, which would match anything. */
-const typoBudget = (length: number) => (length < 4 ? 0 : length < 7 ? 1 : 2);
+export const typoBudget = (length: number) => (length < 4 ? 0 : length < 7 ? 1 : 2);
 
 interface Prepared {
   readonly entry: SearchEntry;

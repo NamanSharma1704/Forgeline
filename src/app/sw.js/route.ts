@@ -10,7 +10,7 @@
  *     and fonts those pages name. About 1.1 MB over the wire, fetched in the background once per
  *     build.
  *   - Pages and data are network first: online, the player always gets the live build; offline,
- *     the last copy. Hashed assets and pictures are cache first.
+ *     the last copy. Hashed assets, pictures and the scanner's versioned OCR files are cache first.
  *   - Any other weapon page offline falls back to /offline/, which can still answer: a weapon
  *     that feeds no recipe is Safe to sell, and the recipe data says which those are.
  *   - VERSION changes with every build, so a deploy installs a new worker that waits; the page
@@ -125,7 +125,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/img/')) {
+  // The screenshot scanner's OCR files sit under a versioned folder, /ocr/<version>/, so they never
+  // change in place. Not precached (a visit that never scans downloads nothing); cached on the first
+  // scan, after which scanning works offline without fetching several MB again.
+  if (
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.startsWith('/img/') ||
+    url.pathname.startsWith('/ocr/')
+  ) {
     event.respondWith(cacheFirst(request));
     return;
   }
