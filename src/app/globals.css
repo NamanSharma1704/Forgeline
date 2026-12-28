@@ -1,11 +1,10 @@
 /*
  * Forgeline
  *
- * Design direction: the Tenno Foundry HUD plan (docs/design-plan.md), which supersedes the flat
- * emblem style of spec section 8. Layered obsidian surfaces on a deep void ground, lit by faint
- * ambient light and a fine grid. The chamfered emblem panel (.shape) stays the signature, now with a
- * lit gradient edge. Colour never carries meaning alone: every verdict has an icon and a word, green
- * Safe, amber Check, red Keep, and cyan marks focus and selection.
+ * Design direction: docs/design-plan.md, then docs/immersion-plan.md, which brings the screens closer
+ * to the game's own: a slim title line, square panels, words underlined as buttons, and one faint
+ * chart behind it all. Colour never carries meaning alone: every verdict has an icon and a word,
+ * green Safe, amber Check, red Keep, and cyan marks focus and selection.
  *
  * Everything here is plain CSS: no images, no script, nothing that costs the five-second goal.
  * Backdrop blur is used once, on the sticky header, where there is content behind it to blur.
@@ -91,9 +90,7 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  /* Chamfer sizes and the small radius for tags (design plan 3.3). */
-  --chamfer-sm: 10px;
-  --chamfer-md: 12px;
+  /* The one chamfer (the weapon frame and the verdict) and the small radius for tags. */
   --chamfer-lg: 16px;
   --radius-sm: 4px;
 
@@ -133,9 +130,12 @@
   --step-4: 2.25rem;
 
   --ease-out: cubic-bezier(0.25, 0, 0, 1);
-  /* One width for every screen (design plan 4.2): 1280 px of content inside 24 px gutters. */
-  --container: 1280px;
-  --gutter: 24px;
+  /*
+   * One width for every screen (immersion plan 4): the game keeps about 5% clear each side, so
+   * content takes 90% of the window up to 1760 px. Small laptops keep 24 px and lose no room.
+   */
+  --container: 1760px;
+  --gutter: clamp(24px, calc((100vw - 1232px) / 2), 5vw);
   --measure: 66ch;
 
   color-scheme: dark;
@@ -189,6 +189,13 @@ html {
   /* No double-tap zoom: quick setup and the copies stepper are tapped several times in a row. */
   touch-action: manipulation;
   -webkit-tap-highlight-color: color-mix(in srgb, var(--focus) 22%, transparent);
+}
+
+/* Room for the scrollbar on short pages too, so nothing shifts between screens. */
+@media (min-width: 760px) {
+  html {
+    scrollbar-gutter: stable;
+  }
 }
 
 body {
@@ -274,22 +281,22 @@ kbd {
   display: block;
 }
 
-/* ------------------------------------------------------------------ the chamfered frame */
+/* ------------------------------------------------------------------ the panel frame */
 
 /*
- * .shape: a flat panel with a crisp 1 px edge and two cut corners, top right and bottom left
- * (design plan 3.3). The edge and the face are pseudo-elements, each clipped to the chamfer:
- * ::before is the edge, ::after the face, inset by the edge width, so the cuts carry the border
- * too. The inner cut is shortened by (2 - sqrt 2) x the inset so the diagonal edge comes out as
- * wide as the straight ones.
+ * .shape: a flat panel with a crisp 1 px edge, square like the game's own (immersion plan 4). The
+ * weapon frame and the verdict set --cut, which takes their top right and bottom left corners off.
+ * The edge and the face are pseudo-elements, each clipped to that outline: ::before is the edge,
+ * ::after the face, inset by the edge width, so a cut carries the border too. The inner cut is
+ * shortened by (2 - sqrt 2) x the inset so the diagonal edge comes out as wide as the straight ones.
  *
  * No shadows and no glows: elevation is a step in surface colour plus the edge. A panel that is a
  * link brightens its edge when pointed at; focus recolours and thickens it, since an outline would
- * be a rectangle around a chamfered panel. Content is not clipped; a panel whose content paints to
+ * be a rectangle around a cut panel. Content is not clipped; a panel whose content paints to
  * its edges (a data table) is clipped again with .shape--clip.
  */
 .shape {
-  --cut: var(--chamfer-md);
+  --cut: 0px;
   --shape-edge: var(--border-steel);
   --shape-fill: var(--surface-1);
   --shape-brackets: none;
@@ -377,13 +384,18 @@ button.shape:focus-visible,
 .shape--frame,
 .verdict,
 .search--hero .search__field {
-  --bracket-colour: var(--bracket);
   --bracket-offset: 5px;
   --shape-brackets:
     linear-gradient(var(--bracket-colour) 0 0) left var(--bracket-offset) top var(--bracket-offset) / 8px 1px no-repeat,
     linear-gradient(var(--bracket-colour) 0 0) left var(--bracket-offset) top var(--bracket-offset) / 1px 8px no-repeat,
     linear-gradient(var(--bracket-colour) 0 0) right var(--bracket-offset) bottom var(--bracket-offset) / 8px 1px no-repeat,
     linear-gradient(var(--bracket-colour) 0 0) right var(--bracket-offset) bottom var(--bracket-offset) / 1px 8px no-repeat;
+}
+
+.codex-frame,
+.verdict,
+.search--hero .search__field {
+  --bracket-colour: var(--bracket);
 }
 
 .shape--frame[aria-selected='true'],
@@ -434,30 +446,70 @@ button.shape:focus-visible,
 
 /* ------------------------------------------------------------------ controls */
 
-.button {
+/*
+ * Buttons, as the game draws them (immersion plan 4): capitals on a dark fill with a line under
+ * them, gold for an ordinary action, steel for a quiet one, red for one that destroys. The one main
+ * action of a panel is .button--main, a long six-sided frame. The rest are .link-button.
+ */
+.button,
+.dock-action {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--edge);
+  border: 0;
+  border-bottom: 2px solid var(--gold);
   background: var(--surface-2);
   color: var(--text);
   font: 600 var(--step--1) / 1 var(--font-body);
   letter-spacing: 0.06em;
+  text-decoration: none;
   text-transform: uppercase;
   cursor: pointer;
   transition:
-    background-color 160ms var(--ease-out),
-    border-color 160ms var(--ease-out),
-    box-shadow 160ms var(--ease-out),
-    color 160ms var(--ease-out);
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 
-/* The edge takes the interaction colour; nothing glows, the page does not flash. */
-.button:hover {
+.button:hover,
+.dock-action:hover {
+  border-color: var(--gold-bright);
   background-color: var(--surface-3);
-  border-color: var(--focus);
+}
+
+.button--main {
+  position: relative;
+  isolation: isolate;
+  justify-content: center;
+  padding: 0 32px;
+  border: 0;
+  background: none;
+  color: var(--gold-bright);
+}
+
+.button--main::before,
+.button--main::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--gold);
+  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%);
+}
+
+.button--main::after {
+  inset: 1px;
+  background: var(--surface-2);
+}
+
+.button--main:hover {
+  background: none;
+}
+
+.button--main:hover::after {
+  background: var(--surface-active);
 }
 
 .button:active {
@@ -490,8 +542,8 @@ button.shape:focus-visible,
 
 /*
  * The Orbiter bar (design plan 4.3): one row, sticky from tablet width up, flat obsidian over an
- * Orokin gold hairline. Emblem and screen title, the four screens, then mastery, search and theme.
- * On phones it is the emblem, the screen title and the theme switch; the rest is in the bottom bar.
+ * Orokin gold hairline. Emblem and name, the four screens, then mastery, search and theme. On phones
+ * it is the emblem, the name and the theme switch; the rest is in the bottom bar.
  */
 .orbiter-bar {
   position: relative;
@@ -513,14 +565,7 @@ button.shape:focus-visible,
   display: flex;
   align-items: center;
   gap: 12px 24px;
-  min-height: 56px;
-}
-
-.orbiter-bar__id {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
+  min-height: 48px;
 }
 
 .wordmark {
@@ -548,17 +593,6 @@ button.shape:focus-visible,
 
 .wordmark:hover .wordmark__emblem {
   filter: brightness(1.15);
-}
-
-/* The current screen's name beside the emblem, after a steel divider. */
-.orbiter-bar__screen {
-  padding-left: 14px;
-  border-left: 1px solid var(--border-steel);
-  color: var(--gold);
-  font: 600 0.75rem / 1.4 var(--font-display);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 
 .segment-tabs {
@@ -589,18 +623,12 @@ button.shape:focus-visible,
   color: var(--text);
 }
 
-/* The current screen: a 2 px gold underline and a gold diamond before the name. */
+/* The current screen, as in the game: a lighter fill over a 2 px line. Neither takes room, so the
+   tabs hold their place from screen to screen. */
 .segment-tab[aria-current='page'] {
+  background: var(--surface-3);
   color: var(--text);
   box-shadow: inset 0 -2px 0 var(--gold);
-}
-
-.segment-tab[aria-current='page']::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  background: var(--gold);
-  transform: rotate(45deg);
 }
 
 .segment-tab:focus-visible {
@@ -683,7 +711,6 @@ button.shape:focus-visible,
 }
 
 @media (max-width: 1023px) {
-  .orbiter-bar__screen,
   .search-trigger__label {
     display: none;
   }
@@ -694,29 +721,11 @@ button.shape:focus-visible,
   }
 }
 
-/* Phones: the emblem, the screen's name and the theme switch. */
+/* Phones: the emblem, the name and the theme switch. */
 @media (max-width: 759px) {
-  .orbiter-bar__inner {
-    min-height: 52px;
-  }
-
   .segment-tabs,
   .search-trigger {
     display: none;
-  }
-
-  /* Out of sight but still read, so the emblem link keeps its name: "Forgeline". */
-  .wordmark__name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  .orbiter-bar__screen {
-    display: block;
   }
 
   .orbiter-bar__tools {
@@ -752,7 +761,7 @@ button.shape:focus-visible,
 
 main {
   flex: 1;
-  padding: 32px 0 72px;
+  padding: 16px 0 72px;
 }
 
 /* Main takes focus from the skip link without drawing a ring round the whole screen. */
@@ -782,61 +791,93 @@ main:focus {
 /* ------------------------------------------------------------------ shell: screen header */
 
 /*
- * A screen's header (design plan 4.1): title in tracked capitals, a line of context, the screen's
- * figure on the right, over a hairline that starts with a gold diamond. Behind it, the faint
- * Orokin linework (3.4).
+ * A screen's title line (immersion plan 4), as the game heads its menus: a path in wide capitals
+ * with its last part brightest, a short context beside it, the screen's figures on the right, and
+ * under it a rule that runs in from the window's edge and fades out past the middle.
  */
 .screen-header {
   position: relative;
-  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px 32px;
-  padding: 8px 0 20px;
-  border-bottom: 1px solid var(--border-hairline);
+  align-items: center;
+  gap: 8px 28px;
+  padding-bottom: 12px;
 }
 
 .screen-header::after {
   content: '';
   position: absolute;
-  bottom: -4px;
-  left: 0;
-  width: 7px;
-  height: 7px;
-  background: var(--gold);
-  transform: rotate(45deg);
-}
-
-.screen-header__linework {
-  position: absolute;
-  z-index: -1;
-  right: 0;
   bottom: 0;
-  width: min(360px, 70%);
-  height: auto;
-  fill: none;
-  stroke: var(--gold);
-  stroke-width: 1;
-  opacity: 0.08;
-  pointer-events: none;
-}
-
-.screen-header__main {
-  min-width: 0;
+  left: calc((100% - 100vw) / 2);
+  width: 62vw;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold) 55%, transparent);
+  opacity: 0.7;
 }
 
 .screen-header__title {
-  font: 700 clamp(1.75rem, 3.2vw, 2.25rem) / 1.05 var(--font-display);
-  letter-spacing: 0.06em;
+  font: 600 1.5rem / 1.15 var(--font-display);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
+.screen-header__path {
+  color: var(--text-3);
+}
+
 .screen-header__context {
+  flex: 1 1 300px;
   max-width: var(--measure);
-  margin-top: 8px;
   color: var(--text-2);
+  font-size: var(--step--1);
+  line-height: 1.35;
+}
+
+.screen-header__telemetry {
+  margin-left: auto;
+}
+
+/* Between a phone and a desktop: title and figures on one line, the context under them. */
+@media (min-width: 760px) and (max-width: 1179px) {
+  .screen-header__context {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
+/* Phones: the bar above already says Forgeline, so the path goes and the figures get their own row. */
+@media (max-width: 759px) {
+  .screen-header__path {
+    display: none;
+  }
+
+  .screen-header__title {
+    letter-spacing: 0.1em;
+  }
+
+  .screen-header__telemetry {
+    margin-left: 0;
+  }
+
+  .screen-header__telemetry .telemetry-figure {
+    align-items: flex-start;
+  }
+}
+
+/*
+ * What lies behind every screen: thin rings and spokes round an off-centre point, still and very
+ * faint. Our own drawing, and the only thing on the ground: no glow, no colour, no movement.
+ */
+.backdrop {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--gold);
+  opacity: 0.075;
+  pointer-events: none;
 }
 
 .telemetry-figure {
@@ -849,14 +890,11 @@ main:focus {
 
 .telemetry-figure__label {
   color: var(--text-3);
-  font: 600 0.6875rem / 1 var(--font-mono);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 
 .telemetry-figure__value {
   color: var(--gold);
-  font: 700 1.75rem / 1 var(--font-mono);
+  font: 700 1.375rem / 1 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -964,41 +1002,28 @@ main:focus {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px;
-  border: 1px solid var(--border-steel);
-  background: var(--surface-2);
 }
 
 .dock-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
   min-height: 38px;
-  padding: 0 12px;
-  border: 1px solid var(--border-steel);
-  background: var(--surface-1);
-  color: var(--text);
-  font: 600 0.75rem / 1 var(--font-body);
+  padding: 0 14px;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
-  text-decoration: none;
-  text-transform: uppercase;
   white-space: nowrap;
-  cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease-out);
 }
 
-.dock-action:hover {
-  border-color: var(--border-control);
-}
-
-/* The screen's main action: cyan, the interaction colour. */
+/* The screen's main action. */
 .dock-action--primary {
-  border-color: var(--border-cyan);
-  color: var(--focus);
+  background: color-mix(in srgb, var(--gold) 16%, var(--surface-2));
+  color: var(--gold-bright);
 }
 
-.dock-action--primary:hover {
-  border-color: var(--focus);
+/* On phones the screen itself or the bottom bar offers these; the bar would only cover content. */
+@media (max-width: 759px) {
+  .action-dock--wide,
+  .dock-action--wide {
+    display: none;
+  }
 }
 
 .dock-action--help {
@@ -1009,14 +1034,28 @@ main:focus {
   body:has(.action-dock) {
     padding-bottom: 72px;
   }
+
+  /* The screen fades out at its foot, as the game's grids do, so the actions never sit on content. */
+  .action-dock::before {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    inset: auto 0 0;
+    height: 72px;
+    background: linear-gradient(transparent, var(--bg) 60%);
+    pointer-events: none;
+  }
 }
 
 @media (max-width: 759px) {
   .action-dock {
-    right: 8px;
-    bottom: calc(68px + env(safe-area-inset-bottom));
-    left: 8px;
+    right: 0;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    left: 0;
     justify-content: center;
+    padding: 8px;
+    border-top: 1px solid var(--border-hairline);
+    background: var(--bg);
   }
 
   .dock-action {
@@ -1037,7 +1076,7 @@ main:focus {
     white-space: nowrap;
   }
 
-  body:has(.action-dock) {
+  body:has(.action-dock:not(.action-dock--wide)) {
     padding-bottom: calc(124px + env(safe-area-inset-bottom));
   }
 }
@@ -1065,7 +1104,6 @@ main:focus {
 
 .search-overlay__frame,
 .keys-help__frame {
-  --cut: var(--chamfer-lg);
   --shape-fill: var(--surface-1);
   padding: 20px;
 }
@@ -1074,9 +1112,6 @@ main:focus {
 .keys-help__title {
   margin-bottom: 12px;
   color: var(--text-2);
-  font: 600 0.6875rem / 1.2 var(--font-mono);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 
 .search-overlay__hint {
@@ -1206,6 +1241,32 @@ main:focus {
   }
 }
 
+/* The small capitals label: what a figure, a row, a group or a mark is. One style, written once. */
+.telemetry-figure__label,
+.search-overlay__title,
+.keys-help__title,
+.blueprint__needs,
+.dossier__new,
+.field-note__label,
+.foundry-slot__tag,
+.tree__label,
+.blueprint-head__kicker,
+.setup-panel__state,
+.utility-bar__title,
+.demand__needed,
+.inventory-bar__legend,
+.sweep-card__lock,
+.tile__tag,
+.codex-frame__slot,
+.ledger dt,
+.inspect__title,
+.inspect__label,
+.lab__cell figcaption {
+  font: 600 0.6875rem / 1.2 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
 /* ------------------------------------------------------------------ weapon pictures */
 
 .weapon-art {
@@ -1232,7 +1293,6 @@ main:focus {
 }
 
 .search__field {
-  --cut: 12px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1299,7 +1359,6 @@ main:focus {
 }
 
 .search--hero .search__field {
-  --cut: 18px;
   min-height: 64px;
   padding: 0 12px 0 20px;
   gap: 14px;
@@ -1426,6 +1485,17 @@ main:focus {
   }
 }
 
+/* A wide monitor: half for the weapons, half for the four screens, two by two. */
+@media (min-width: 1440px) {
+  .console-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .launchers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .console__shelf + .console__shelf {
   margin-top: 36px;
 }
@@ -1448,7 +1518,6 @@ main:focus {
 }
 
 .launcher {
-  --cut: var(--chamfer-md);
   --shape-fill: var(--surface-1);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1680,9 +1749,6 @@ main:focus {
 
 .blueprint__needs {
   color: var(--text-2);
-  font: 600 0.6875rem / 1 var(--font-mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .blueprint__needs strong {
@@ -1854,7 +1920,6 @@ main:focus {
   color: var(--focus);
 }
 
-
 /* Starred by the player, under the verdict: gold, the favourite colour, with its star. */
 .verdict__favourite {
   display: flex;
@@ -1905,7 +1970,6 @@ main:focus {
   border: 1px solid var(--edge-soft);
   user-select: all;
 }
-
 
 /* ------------------------------------------------------------------ weapon dossier */
 
@@ -2015,9 +2079,6 @@ main:focus {
   padding: 3px 8px;
   border: 1px solid var(--border-orokin);
   color: var(--gold);
-  font: 600 0.6875rem / 1.2 var(--font-mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 /* The weapon's versions as Arsenal tabs: a gold underline and diamond on the one shown. */
@@ -2083,9 +2144,6 @@ a.variant-tab:hover {
   align-items: center;
   gap: 6px;
   color: var(--gold);
-  font: 600 0.6875rem / 1.2 var(--font-mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .field-note--steel .field-note__label {
@@ -2144,9 +2202,6 @@ a.variant-tab:hover {
 
 .foundry-slot__tag {
   color: var(--check);
-  font: 600 0.625rem / 1.2 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 /* ------------------------------------------------------------------ family tree */
@@ -2178,9 +2233,6 @@ a.variant-tab:hover {
 
 .tree__label {
   color: var(--text-2);
-  font: 600 0.6875rem / 1.2 var(--font-mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .tree__boxes {
@@ -2372,7 +2424,6 @@ a.variant-tab:hover {
   color: var(--check);
 }
 
-
 /* ------------------------------------------------------------------ build planner */
 
 .planner-search {
@@ -2401,7 +2452,6 @@ a.variant-tab:hover {
  * then stage trays of blueprint cards, then the materials as Foundry slots.
  */
 .blueprint-head {
-  --cut: var(--chamfer-md);
   --shape-fill: var(--surface-1);
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr) auto;
@@ -2413,9 +2463,6 @@ a.variant-tab:hover {
 
 .blueprint-head__kicker {
   color: var(--text-3);
-  font: 600 0.6875rem / 1.2 var(--font-mono);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 
 .blueprint-head__title {
@@ -2530,13 +2577,12 @@ a.variant-tab:hover {
 }
 
 .result-count {
-  margin-top: 16px;
+  margin-top: 10px;
   color: var(--text-2);
   font-size: var(--step--1);
 }
 
 .table-wrap {
-  --cut: 16px;
   margin-top: 12px;
   overflow-x: auto;
 }
@@ -2638,13 +2684,10 @@ a.variant-tab:hover {
 .button:disabled:hover,
 .button[aria-disabled='true']:hover {
   background-color: var(--surface-2);
-  border-color: var(--edge);
-  box-shadow: none;
-  color: var(--text);
 }
 
 .button--quiet {
-  border-color: var(--edge-soft);
+  border-color: var(--border-control);
   color: var(--text-2);
 }
 
@@ -2850,7 +2893,7 @@ a.variant-tab:hover {
 
 /* ------------------------------------------------------------------ my arsenal */
 
-/* The mastery figures sit in the screen's header (design plan 10); the gold bar runs under it. */
+/* The mastery figures sit in the screen's title line (design plan 10). */
 .mastery-figures {
   display: flex;
   gap: 12px 28px;
@@ -2860,8 +2903,12 @@ a.variant-tab:hover {
   align-items: flex-start;
 }
 
-.screen-header + .progress {
-  margin-top: 20px;
+/* As the game's Profile shows it: a thin bar right under the number. */
+.mastery-figures .progress {
+  height: 3px;
+  margin-top: 5px;
+  border: 0;
+  background: var(--surface-3);
 }
 
 .telemetry-figure__value small {
@@ -2875,7 +2922,6 @@ a.variant-tab:hover {
  * marked, closed at the foot of the screen after that (the component decides once a visit).
  */
 .setup-panel {
-  --cut: var(--chamfer-md);
   --shape-fill: var(--surface-1);
   margin-top: 20px;
 }
@@ -2911,9 +2957,6 @@ a.variant-tab:hover {
 .setup-panel__state {
   margin-left: auto;
   color: var(--text-2);
-  font: 600 0.6875rem / 1 var(--font-mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .setup-panel__chevron {
@@ -2963,12 +3006,6 @@ a.variant-tab:hover {
   background: var(--surface-1);
 }
 
-.utility-bar__title {
-  font: 600 0.6875rem / 1.2 var(--font-mono);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
 .utility-bar__note {
   margin-top: 4px;
   color: var(--text-2);
@@ -3015,7 +3052,6 @@ a.variant-tab:hover {
 }
 
 .starter {
-  --cut: 10px;
   --shape-edge: var(--edge-soft);
   display: flex;
   flex-direction: column;
@@ -3067,7 +3103,34 @@ a.variant-tab:hover {
  * underline tabs.
  */
 .arsenal-filters {
-  margin-top: 28px;
+  margin-top: 16px;
+}
+
+/* On a wide screen the count shares the collections' line, so the weapons start sooner. */
+@media (min-width: 1024px) {
+  .arsenal-filters {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+
+  .arsenal-filters .filter-bar {
+    grid-column: 1 / -1;
+  }
+
+  .arsenal-filters .result-count {
+    display: flex;
+    grid-area: 1 / 2;
+    align-items: center;
+    margin: 0;
+    border-bottom: 1px solid var(--edge-soft);
+  }
+}
+
+/* From tablet width up the action bar has it. */
+@media (min-width: 760px) {
+  .result-count__setup {
+    display: none;
+  }
 }
 
 .scope-tabs {
@@ -3145,7 +3208,7 @@ a.variant-tab:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-top: 16px;
+  margin-top: 12px;
 }
 
 .filter-search {
@@ -3227,7 +3290,7 @@ a.variant-tab:hover {
 
 /* The Ingredient Index has no tabs above its bar, so the bar takes the section's spacing. */
 .index-filters {
-  margin-top: 28px;
+  margin-top: 16px;
 }
 
 /* The slot filter: one drawn icon per slot in a segmented control, All first. */
@@ -3291,9 +3354,6 @@ a.variant-tab:hover {
 
 .demand__needed {
   color: var(--text-2);
-  font: 600 0.625rem / 1.2 var(--font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .demand__needed strong {
@@ -3412,7 +3472,6 @@ a.variant-tab:hover {
     justify-self: end;
   }
 
-
   .filter-bar .slot-tabs {
     grid-column: 1 / -1;
     display: flex;
@@ -3497,7 +3556,6 @@ a.variant-tab:hover {
 
 /* One tap moves a weapon on. Each state has its edge colour and always its word. */
 .setup-tile {
-  --cut: 10px;
   --shape-edge: var(--edge-soft);
   display: flex;
   flex-direction: column;
@@ -4040,9 +4098,6 @@ a.variant-tab:hover {
   padding: 0;
   list-style: none;
   color: var(--text-2);
-  font: 600 0.6875rem / 1.2 var(--font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .inventory-bar__legend li::before {
@@ -4113,9 +4168,6 @@ a.variant-tab:hover {
   background: var(--surface-1);
 }
 
-.sweep-card .tile {
-  --cut: 0px;
-}
 
 .sweep-card__reason {
   padding: 8px 10px 10px;
@@ -4131,7 +4183,7 @@ a.variant-tab:hover {
   gap: 8px;
   min-height: 40px;
   border: 0;
-  border-top: 1px solid color-mix(in srgb, var(--safe) 45%, transparent);
+  border-bottom: 2px solid var(--safe);
   background: color-mix(in srgb, var(--safe) 10%, var(--surface-1));
   color: var(--safe);
   font: 600 0.75rem / 1 var(--font-body);
@@ -4157,9 +4209,6 @@ a.variant-tab:hover {
   min-height: 36px;
   border-top: 1px solid var(--border-orokin);
   color: var(--gold);
-  font: 600 0.6875rem / 1 var(--font-mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .sweep-card__lock .icon path {
@@ -4207,7 +4256,7 @@ a.variant-tab:hover {
     bottom: calc(68px + env(safe-area-inset-bottom));
   }
 
-  body:has(.action-dock) .update-bar {
+  body:has(.action-dock:not(.action-dock--wide)) .update-bar {
     bottom: calc(128px + env(safe-area-inset-bottom));
   }
 }
@@ -4226,7 +4275,6 @@ a.variant-tab:hover {
  * the edge turns gold and the face takes a gold wash. Hover brightens the edge; focus turns it cyan.
  */
 .tile {
-  --cut: var(--chamfer-sm);
   --shape-fill: var(--surface-2);
   --bracket-colour: transparent;
   --bracket-offset: 14px;
@@ -4368,9 +4416,6 @@ a.variant-tab:hover {
   padding: 2px 5px;
   border: 1px solid var(--border-orokin);
   color: var(--gold);
-  font: 600 0.625rem / 1.2 var(--font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .tile__tag--sold {
@@ -4379,7 +4424,6 @@ a.variant-tab:hover {
 }
 
 .tile[data-size='large'] {
-  --cut: var(--chamfer-md);
   --tile-art: 200px;
   padding-top: 34px;
 }
@@ -4401,7 +4445,6 @@ a.variant-tab:hover {
 }
 
 .tile[data-size='small'] {
-  --cut: 8px;
   --tile-art: 44px;
   padding-top: 24px;
 }
@@ -4457,9 +4500,6 @@ a.variant-tab:hover {
   align-items: center;
   gap: 6px;
   color: var(--text-2);
-  font: 600 0.6875rem / 1 var(--font-mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .codex-frame__mr {
@@ -4499,9 +4539,6 @@ a.variant-tab:hover {
 
 .ledger dt {
   color: var(--text-2);
-  font: 600 0.6875rem / 1.3 var(--font-mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .ledger dd {
@@ -4518,7 +4555,6 @@ a.variant-tab:hover {
 
 /* A Foundry slot (design plan 11.4): a square well, the name, and have/need in its colour and number. */
 .foundry-slot {
-  --cut: 8px;
   --shape-fill: var(--surface-2);
   display: flex;
   flex-direction: column;
@@ -4633,7 +4669,7 @@ a.variant-tab:hover {
   .inspect-hint {
     grid-area: 1 / 2;
     position: sticky;
-    top: 72px;
+    top: 60px;
     padding: 16px;
     border: 1px solid var(--border-hairline);
   }
@@ -4655,7 +4691,6 @@ a.variant-tab:hover {
 }
 
 .inspect {
-  --cut: var(--chamfer-md);
   --shape-fill: var(--surface-3);
   display: grid;
   gap: 16px;
@@ -4665,9 +4700,10 @@ a.variant-tab:hover {
 @media (min-width: 1024px) {
   .inspect {
     position: sticky;
-    top: 72px;
+    top: 60px;
     grid-template-rows: minmax(0, 1fr) auto;
-    max-height: calc(100dvh - 88px);
+    /* Clear of the top bar and of the action bar. */
+    max-height: calc(100dvh - 132px);
   }
 
   /* Scrolls inside the frame, with room round its edges for focus rings. */
@@ -4693,9 +4729,6 @@ a.variant-tab:hover {
 .inspect__title {
   min-width: 0;
   color: var(--text-2);
-  font: 600 0.6875rem / 1.3 var(--font-mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .inspect__close {
@@ -4752,9 +4785,6 @@ a.variant-tab:hover {
 .inspect__label {
   margin-bottom: 8px;
   color: var(--text-3);
-  font: 600 0.6875rem / 1.2 var(--font-mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .inspect__builds {
@@ -4776,24 +4806,6 @@ a.variant-tab:hover {
 .inspect__copies {
   color: var(--text-2);
   font: 600 0.6875rem / 1 var(--font-mono);
-}
-
-.inspect__open {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 42px;
-  border: 1px solid var(--border-cyan);
-  color: var(--focus);
-  font: 600 0.75rem / 1 var(--font-body);
-  letter-spacing: 0.08em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.inspect__open:hover {
-  border-color: var(--focus);
 }
 
 /* Phones and tablets: a bottom sheet over a dimmed screen. */
@@ -4846,9 +4858,6 @@ a.variant-tab:hover {
 .lab__cell figcaption {
   margin-top: 8px;
   color: var(--text-3);
-  font: 600 0.6875rem / 1.2 var(--font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .lab__pair {
@@ -4910,7 +4919,7 @@ a.variant-tab:hover {
     scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom));
   }
 
-  html:has(.action-dock) {
+  html:has(.action-dock:not(.action-dock--wide)) {
     scroll-padding-bottom: calc(128px + env(safe-area-inset-bottom));
   }
 }

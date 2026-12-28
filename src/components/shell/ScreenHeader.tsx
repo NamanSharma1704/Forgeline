@@ -1,7 +1,6 @@
 /**
- * A screen's header (design plan 4.1): its title in tracked capitals, one line of context, and the
- * screen's own figure on the right. Behind it, the one texture on the site: a faint Orokin
- * linework of arches and a diamond (3.4), drawn here, static, and hidden from assistive technology.
+ * A screen's title line (immersion plan 4): the path in wide capitals as the game writes it, one
+ * short line of context beside it, and the screen's own figures on the right.
  */
 export function ScreenHeader({
   title,
@@ -15,15 +14,13 @@ export function ScreenHeader({
 }) {
   return (
     <header className="screen-header">
-      <svg className="screen-header__linework" viewBox="0 0 360 120" aria-hidden="true" focusable="false">
-        <path d="M60 120a120 120 0 0 1 240 0M100 120a80 80 0 0 1 160 0M140 120a40 40 0 0 1 80 0" />
-        <path d="M180 0v120M0 120h360M24 120l60-60M336 120l-60-60" />
-        <path d="M180 22l10 10-10 10-10-10z" />
-      </svg>
-      <div className="screen-header__main">
-        <h1 className="screen-header__title">{title}</h1>
-        {context && <p className="screen-header__context">{context}</p>}
-      </div>
+      <h1 className="screen-header__title">
+        <span className="screen-header__path" aria-hidden="true" translate="no">
+          Forgeline/
+        </span>
+        {title}
+      </h1>
+      {context && <p className="screen-header__context">{context}</p>}
       {telemetry && <div className="screen-header__telemetry">{telemetry}</div>}
     </header>
   );

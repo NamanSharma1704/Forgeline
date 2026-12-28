@@ -24,6 +24,8 @@ export interface ScreenAction {
   readonly keyOnly?: boolean;
   /** Icon only on phones, where the bar is short of room; the label stays for screen readers. */
   readonly compact?: boolean;
+  /** Not in the bar on phones, where the screen itself or the bottom bar offers it. */
+  readonly wide?: boolean;
 }
 
 const owners = new Map<string, readonly ScreenAction[]>();

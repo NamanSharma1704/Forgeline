@@ -15,6 +15,11 @@ const matches = (action: ScreenAction, key: string) =>
   action.keyName !== undefined &&
   (action.keyName === 'Escape' ? key === 'Escape' : action.keyName === key.toLowerCase());
 
+/** A screen with no action of its own still has one here, as every menu in the game does. */
+const SEARCH: readonly ScreenAction[] = [
+  { id: 'search', keyName: '/', icon: 'search', label: 'Search', wide: true, run: focusScreenSearch },
+];
+
 /** The keys every screen has, before the screen's own. */
 const GLOBAL_KEYS: readonly [string, string][] = [
   ['/', 'Search, or the screen’s own search box'],
@@ -32,7 +37,8 @@ const GLOBAL_KEYS: readonly [string, string][] = [
  */
 export function ActionDock() {
   const actions = useActions();
-  const visible = actions.filter((action) => !action.keyOnly);
+  const own = actions.filter((action) => !action.keyOnly);
+  const visible = own.length > 0 ? own : SEARCH;
   const router = useRouter();
   const path = usePathname();
   const help = useRef<HTMLDialogElement>(null);
@@ -85,53 +91,56 @@ export function ActionDock() {
 
   return (
     <>
-      {visible.length > 0 && (
-        <div className="action-dock" role="group" aria-label="Screen actions">
-          {visible.map((action) => {
-            const body = (
-              <>
-                {action.keyName && (
-                  <kbd className="keycap" aria-hidden="true">
-                    {keyLabel(action.keyName)}
-                  </kbd>
-                )}
-                {action.icon && <Icon name={action.icon} size={16} />}
-                <span className="dock-action__label">{action.label}</span>
-              </>
-            );
-            const className = [
-              'dock-action',
-              action.primary && 'dock-action--primary',
-              action.compact && 'dock-action--compact',
-            ]
-              .filter(Boolean)
-              .join(' ');
-            const shortcut = action.keyName ? keyAria(action.keyName) : undefined;
-            return action.href && !action.run ? (
-              <Link key={action.id} href={action.href} className={className} aria-keyshortcuts={shortcut}>
-                {body}
-              </Link>
-            ) : (
-              <button key={action.id} type="button" className={className} onClick={() => run(action)} aria-keyshortcuts={shortcut}>
-                {body}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            className="dock-action dock-action--help"
-            onClick={() => {
-              setHelpOpen(true);
-              help.current?.showModal();
-            }}
-            aria-keyshortcuts="?"
-            aria-label="Keyboard keys"
-            title="Keyboard keys"
-          >
-            <kbd className="keycap">?</kbd>
-          </button>
-        </div>
-      )}
+      <div
+        className={visible.every((action) => action.wide) ? 'action-dock action-dock--wide' : 'action-dock'}
+        role="group"
+        aria-label="Screen actions"
+      >
+        {visible.map((action) => {
+          const body = (
+            <>
+              {action.keyName && (
+                <kbd className="keycap" aria-hidden="true">
+                  {keyLabel(action.keyName)}
+                </kbd>
+              )}
+              {action.icon && <Icon name={action.icon} size={16} />}
+              <span className="dock-action__label">{action.label}</span>
+            </>
+          );
+          const className = [
+            'dock-action',
+            action.primary && 'dock-action--primary',
+            action.compact && 'dock-action--compact',
+            action.wide && 'dock-action--wide',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          const shortcut = action.keyName ? keyAria(action.keyName) : undefined;
+          return action.href && !action.run ? (
+            <Link key={action.id} href={action.href} className={className} aria-keyshortcuts={shortcut}>
+              {body}
+            </Link>
+          ) : (
+            <button key={action.id} type="button" className={className} onClick={() => run(action)} aria-keyshortcuts={shortcut}>
+              {body}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className="dock-action dock-action--help"
+          onClick={() => {
+            setHelpOpen(true);
+            help.current?.showModal();
+          }}
+          aria-keyshortcuts="?"
+          aria-label="Keyboard keys"
+          title="Keyboard keys"
+        >
+          <kbd className="keycap">?</kbd>
+        </button>
+      </div>
 
       <dialog ref={help} className="keys-help" aria-labelledby="keys-help-title" onClose={() => setHelpOpen(false)}>
         <div className="keys-help__frame shape shape--frame">

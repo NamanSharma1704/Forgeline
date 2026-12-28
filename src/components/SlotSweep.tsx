@@ -94,6 +94,7 @@ export function SlotSweep() {
     ...(sold
       ? [{ id: 'undo', keyName: 'u', icon: 'back' as const, label: `Undo: ${sold.name}`, primary: true, run: undo }]
       : []),
+    { id: 'arsenal', icon: 'slots', label: 'My Arsenal', href: '/arsenal/', wide: true },
   ]);
 
   const announcer = (

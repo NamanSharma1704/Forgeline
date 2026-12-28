@@ -169,14 +169,18 @@ export function ArsenalManager({
     const target = opener.current.isConnected ? opener.current : setupPanel.current?.querySelector('summary');
     if (target instanceof HTMLElement) target.focus();
   }, [setupOpen, scannerOpen]);
-  const openScanner = (event: React.MouseEvent<HTMLElement>) => {
-    opener.current = event.currentTarget;
+  const openScanner = (event?: React.MouseEvent<HTMLElement>) => {
+    opener.current = event?.currentTarget ?? document.activeElement;
     setScannerOpen(true);
   };
-  const openSetup = (event: React.MouseEvent<HTMLElement>) => {
-    opener.current = event.currentTarget;
+  const openSetup = (event?: React.MouseEvent<HTMLElement>) => {
+    opener.current = event?.currentTarget ?? document.activeElement;
     setSetupOpen(true);
   };
+  useScreenActions('arsenal', [
+    { id: 'setup', icon: 'blueprint', label: 'Quick setup', wide: true, run: openSetup },
+    { id: 'scan', icon: 'upload', label: 'Scan screenshots', wide: true, run: openScanner },
+  ]);
 
   // Ctrl+V anywhere on the page with a screenshot on the clipboard opens the scanner with it.
   useEffect(() => {
@@ -337,15 +341,27 @@ export function ArsenalManager({
         context="Saved in this browser. Every verdict on the site follows it."
         telemetry={
           <div className="mastery-figures">
-            <Telemetry
-              label="Mastered"
-              value={
-                <>
-                  {ready ? totals.masteryDone : '…'}
-                  <small>/{rows.length}</small>
-                </>
-              }
-            />
+            <div>
+              <Telemetry
+                label="Mastered"
+                value={
+                  <>
+                    {ready ? totals.masteryDone : '…'}
+                    <small>/{rows.length}</small>
+                  </>
+                }
+              />
+              <div
+                className="progress"
+                role="progressbar"
+                aria-label="Weapons mastered"
+                aria-valuemin={0}
+                aria-valuemax={rows.length}
+                aria-valuenow={ready ? totals.masteryDone : 0}
+              >
+                <span className="progress__fill" style={{ transform: `scaleX(${ready ? masteredShare : 0})` }} />
+              </div>
+            </div>
             <Telemetry label="Owned" value={ready ? totals.owned : '…'} />
             <Telemetry
               label="Recipe weapons"
@@ -359,16 +375,6 @@ export function ArsenalManager({
           </div>
         }
       />
-      <div
-        className="progress"
-        role="progressbar"
-        aria-label="Weapons mastered"
-        aria-valuemin={0}
-        aria-valuemax={rows.length}
-        aria-valuenow={ready ? totals.masteryDone : 0}
-      >
-        <span className="progress__fill" style={{ transform: `scaleX(${ready ? masteredShare : 0})` }} />
-      </div>
 
       {scannerOpen && (
         <InventoryScanner
@@ -451,28 +457,28 @@ export function ArsenalManager({
             </button>
           </div>
         </div>
-      </div>
 
-      <p className="result-count">
-        <span role="status" aria-live="polite">
-          Showing {visible.length} of {scopeCount[scope]}
-        </span>
-        {filtered && visible.length > 0 && (
-          <button type="button" className="link-button result-count__clear" onClick={clearFilters}>
-            Clear filters
-          </button>
-        )}
-        {returning && (
-          <button
-            type="button"
-            className="link-button result-count__setup"
-            aria-expanded={setupOpen}
-            onClick={(event) => (setupOpen ? setSetupOpen(false) : openSetup(event))}
-          >
-            Quick setup
-          </button>
-        )}
-      </p>
+        <p className="result-count">
+          <span role="status" aria-live="polite">
+            Showing {visible.length} of {scopeCount[scope]}
+          </span>
+          {filtered && visible.length > 0 && (
+            <button type="button" className="link-button result-count__clear" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
+          {returning && (
+            <button
+              type="button"
+              className="link-button result-count__setup"
+              aria-expanded={setupOpen}
+              onClick={(event) => (setupOpen ? setSetupOpen(false) : openSetup(event))}
+            >
+              Quick setup
+            </button>
+          )}
+        </p>
+      </div>
 
       {visible.length === 0 ? (
         <div className="empty">

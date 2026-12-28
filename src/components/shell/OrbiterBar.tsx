@@ -8,7 +8,7 @@ import { Icon } from '../Icon';
 import { ThemeToggle } from '../ThemeToggle';
 import { Emblem } from './Emblem';
 import { openSearchOverlay } from './search-bus';
-import { isCurrent, screenOf, SEGMENTS } from './segments';
+import { isCurrent, SEGMENTS } from './segments';
 
 /**
  * The player's mastery, as the game's profile strip shows it. Read from this browser, so it is held
@@ -28,25 +28,22 @@ function MasteryReadout({ total }: { total: number }) {
 }
 
 /**
- * The Orbiter bar (design plan 4.3): emblem and the current screen's title on the left, the four
- * screens in the middle with the current one in gold, and the player's mastery, search and theme
- * on the right. On phones it shrinks to the emblem, the screen title and the theme switch; the
- * screens and search move to the bottom bar (4.6).
+ * The Orbiter bar (design plan 4.3): emblem and name on the left, the four screens in the middle
+ * with the current one lit, and the player's mastery, search and theme on the right. On phones it
+ * shrinks to the emblem, the name and the theme switch; the screens and search move to the bottom
+ * bar (4.6). The screen's own name is in its title line, so the tabs never shift to make room for it.
  */
 export function OrbiterBar({ weaponCount }: { weaponCount: number }) {
   const path = usePathname() ?? '/';
   return (
     <header className="orbiter-bar">
       <div className="container orbiter-bar__inner">
-        <div className="orbiter-bar__id">
-          <Link href="/" className="wordmark">
-            <Emblem />
-            <span className="wordmark__name" translate="no">
-              Forgeline
-            </span>
-          </Link>
-          {screenOf(path) && <span className="orbiter-bar__screen">{screenOf(path)}</span>}
-        </div>
+        <Link href="/" className="wordmark">
+          <Emblem />
+          <span className="wordmark__name" translate="no">
+            Forgeline
+          </span>
+        </Link>
 
         <nav className="segment-tabs" aria-label="Screens">
           {SEGMENTS.map((segment) => (

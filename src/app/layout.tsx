@@ -94,6 +94,17 @@ function StatusStrip() {
   );
 }
 
+/** The faint chart behind every screen (immersion plan 4): rings, dotted rings and spokes. */
+function Backdrop() {
+  return (
+    <svg className="backdrop" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <path d="M1040 430a90 90 0 1 0 180 0a90 90 0 1 0 -180 0 M850 430a280 280 0 1 0 560 0a280 280 0 1 0 -560 0 M720 430a410 410 0 1 0 820 0a410 410 0 1 0 -820 0 M390 430a740 740 0 1 0 1480 0a740 740 0 1 0 -1480 0" />
+      <path strokeDasharray="2 8" d="M960 430a170 170 0 1 0 340 0a170 170 0 1 0 -340 0 M570 430a560 560 0 1 0 1120 0a560 560 0 1 0 -1120 0 M170 430a960 960 0 1 0 1920 0a960 960 0 1 0 -1920 0" />
+      <path d="M1219 443L2615 639 M1201 485L2312 1353 M1164 513L1692 1821 M1117 519L921 1915 M1075 501L207 1612 M1047 464L-261 992 M1041 417L-355 221 M1059 375L-52 -493 M1096 347L568 -961 M1143 341L1339 -1055 M1185 359L2053 -752 M1213 396L2521 -132" />
+    </svg>
+  );
+}
+
 const weaponCount = allWeapons().length;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -114,6 +125,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="skip-link">
           Skip to content
         </a>
+        <Backdrop />
         <OrbiterBar weaponCount={weaponCount} />
         <main id="main" tabIndex={-1}>
           <div className="container">{children}</div>

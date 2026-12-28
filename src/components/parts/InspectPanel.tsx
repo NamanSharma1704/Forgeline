@@ -127,7 +127,7 @@ export function InspectPanel({
     </>
   );
   const open = (
-    <Link href={`/w/${weapon.slug}/`} className="inspect__open">
+    <Link href={`/w/${weapon.slug}/`} className="button button--main">
       Open dossier
       <Icon name="arrow-right" size={16} />
     </Link>
