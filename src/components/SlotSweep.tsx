@@ -8,6 +8,7 @@ import { arsenalActions, useArsenal } from '@/store/useArsenal';
 import { useRecipeGraph } from '@/store/useRecipeGraph';
 import { Icon } from './Icon';
 import { ArsenalTile, type TileWeapon } from './parts/ArsenalTile';
+import { TryAgain } from './parts/TryAgain';
 import { useScreenActions } from './shell/actions';
 
 /**
@@ -126,7 +127,11 @@ export function SlotSweep() {
     );
   }
   if (status === 'error') {
-    return <p className="result-count">Could not load the recipe data. Reload to try again.</p>;
+    return (
+      <p className="result-count">
+        Could not load the recipe data. <TryAgain />
+      </p>
+    );
   }
   if (!graph || !slots || !ranks || !result) return <p className="result-count">Sorting your weapons…</p>;
 

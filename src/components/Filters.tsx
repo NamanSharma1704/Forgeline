@@ -79,6 +79,25 @@ export function FilterSelect({
   );
 }
 
+/**
+ * On phones: folds the slot, variant and status filters away, so the weapons start sooner. It counts
+ * the ones in use, which may be out of sight. The bar carries `data-folded`; wider screens ignore it.
+ */
+export function FilterFold({ folded, inUse, onToggle }: { folded: boolean; inUse: number; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="filter-toggle filter-fold"
+      aria-expanded={!folded}
+      data-active={inUse > 0 ? '' : undefined}
+      onClick={onToggle}
+    >
+      Filters{inUse > 0 && ` ${inUse}`}
+      {inUse > 0 && <span className="sr-only"> in use</span>}
+    </button>
+  );
+}
+
 /** An on/off filter, lit the same way as an active dropdown. */
 export function FilterToggle({
   pressed,

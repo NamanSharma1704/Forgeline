@@ -15,6 +15,7 @@ import type { TileWeapon } from './parts/ArsenalTile';
 import { FoundrySlot } from './parts/FoundrySlot';
 import { LiveTile } from './parts/LiveTile';
 import { RecipeSlots } from './parts/RecipeSlots';
+import { TryAgain } from './parts/TryAgain';
 import { QtyStepper } from './QtyStepper';
 import { ScreenHeader, Telemetry } from './shell/ScreenHeader';
 import { StatusPicker } from './StatusPicker';
@@ -116,10 +117,11 @@ export function BuildPlanner() {
     Object.fromEntries((graph?.get(line.slug).madeFrom ?? []).map((edge) => [edge.slug, tile(edge.slug)]));
 
   let notice: string | null = null;
-  if (target && status === 'error') notice = 'Could not load the recipe data. Reload to try again.';
+  const failed = status === 'error' || recipesFailed;
+  if (target && status === 'error') notice = 'Could not load the recipe data.';
   else if (target && !graph) notice = 'Loading the recipe data…';
   else if (target && !graph?.has(target)) notice = `There is no weapon called “${target}”. Search for one above.`;
-  else if (plan && recipesFailed) notice = 'Could not load the build times and materials. Reload to try again.';
+  else if (plan && recipesFailed) notice = 'Could not load the build times and materials.';
 
   return (
     <>
@@ -188,7 +190,13 @@ export function BuildPlanner() {
         </p>
       )}
 
-      <div role="status">{notice && <p className="result-count">{notice}</p>}</div>
+      <div role="status">
+        {notice && (
+          <p className="result-count">
+            {notice} {failed && <TryAgain />}
+          </p>
+        )}
+      </div>
 
       {plan && (
         <>

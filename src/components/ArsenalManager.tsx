@@ -21,7 +21,7 @@ import { oneOf } from '@/store/url';
 import { arsenalActions, useArsenal } from '@/store/useArsenal';
 import { useUrlParams } from '@/store/useUrlParams';
 import { FavouriteToggle } from './FavouriteToggle';
-import { FilterSearch, FilterSelect, SlotTabs } from './Filters';
+import { FilterFold, FilterSearch, FilterSelect, SlotTabs } from './Filters';
 import { useScreenActions } from './shell/actions';
 import { Icon } from './Icon';
 import { QtyStepper } from './QtyStepper';
@@ -156,6 +156,7 @@ export function ArsenalManager({
     { id: 'list', keyName: 'l', label: 'List view', keyOnly: true, run: () => setView('list') },
   ]);
   const [setupOpen, setSetupOpen] = useState(false);
+  const [folded, setFolded] = useState(true);
   const [file, setFile] = useState<FileState>({ kind: 'idle' });
   const fileInput = useRef<HTMLInputElement>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -407,14 +408,19 @@ export function ArsenalManager({
           ))}
         </div>
 
-        <div className="filter-bar">
+        <div className="filter-bar" data-folded={folded ? '' : undefined}>
           <FilterSearch
             id={`${id}-text`}
             name="q"
             label="Filter by name"
             value={text}
-            placeholder="Name, like Bolto…"
+            placeholder="Weapon name…"
             onChange={(q) => setParams({ q })}
+          />
+          <FilterFold
+            folded={folded}
+            inUse={[slot !== 'all', variant !== 'all', status !== 'any'].filter(Boolean).length}
+            onToggle={() => setFolded(!folded)}
           />
           <SlotTabs slots={slots} value={slot} onChange={(next) => setParams({ slot: next === 'all' ? null : next })} />
           <FilterSelect

@@ -12,6 +12,8 @@ import { applyScan } from '@/store/scan';
 import { arsenalActions, useArsenal } from '@/store/useArsenal';
 import type { ArsenalRow } from './ArsenalManager';
 import { Icon } from './Icon';
+import { CloseButton } from './parts/CloseButton';
+import { useScreenActions } from './shell/actions';
 import { StatusRadios } from './StatusPicker';
 import { WeaponArt } from './WeaponArt';
 
@@ -265,6 +267,7 @@ export function InventoryScanner({
   const close = () => {
     if (!unsaved || window.confirm(DISCARD)) onClose();
   };
+  useScreenActions('scanner', [{ id: 'scanner-close', keyName: 'Escape', label: 'Close the scanner', keyOnly: true, run: close }]);
 
   // shortcut: guards closing the tab and clicking a link. Back, and opening a weapon from the
   // keyboard, still leave without asking: Next has no hook to stop those.
@@ -391,9 +394,7 @@ export function InventoryScanner({
         <h2 id="scanner-title" className="setup__title" ref={heading} tabIndex={-1}>
           Scan screenshots
         </h2>
-        <button type="button" className="link-button" onClick={close}>
-          Close
-        </button>
+        <CloseButton onClick={close} />
       </div>
 
       {phase.kind === 'saved' ? (

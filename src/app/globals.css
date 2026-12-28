@@ -1282,7 +1282,7 @@ body:has(:is(.setup, .scanner)) .action-dock {
 }
 
 .prose p {
-  max-width: var(--measure);
+  max-width: 56ch;
   color: var(--text-2);
 }
 
@@ -2491,6 +2491,24 @@ a.variant-tab:hover {
     flex-direction: column;
   }
 
+  /*
+   * Columns are centred on their tiles, so a wire between two single tiles runs straight: the last
+   * caption hangs below its column instead of adding to its height, and the tree keeps room for it.
+   */
+  .tree {
+    padding-bottom: 44px;
+  }
+
+  .star-node {
+    position: relative;
+  }
+
+  .tree__boxes > li:last-child .star-node__caption {
+    position: absolute;
+    top: calc(100% + 6px);
+    inset-inline: 0;
+  }
+
   .tree__link {
     padding: 26px 0 0;
   }
@@ -3363,6 +3381,23 @@ a.variant-tab:hover {
   }
 }
 
+.filter-fold {
+  display: none;
+}
+
+.filter-fold[data-active] {
+  border-color: var(--focus);
+  color: var(--text);
+}
+
+/* What setting a weapon to Sold or Not owned cleared, on its own line under the picker. */
+.status-cleared {
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+
 .scope-tabs {
   display: flex;
   gap: 4px;
@@ -3711,6 +3746,36 @@ a.variant-tab:hover {
     grid-column: span 3;
   }
 
+  /* My Arsenal: name, Filters and the view switch on one line; the rest unfolds beneath. */
+  .arsenal-filters .filter-bar {
+    display: flex;
+  }
+
+  .arsenal-filters .filter-search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .filter-fold {
+    display: inline-block;
+  }
+
+  .arsenal-filters :is(.slot-tabs, .filter-select) {
+    order: 1;
+  }
+
+  .arsenal-filters .slot-tabs {
+    flex: 1 0 100%;
+  }
+
+  .arsenal-filters .filter-select {
+    flex: 1 1 40%;
+  }
+
+  .filter-bar[data-folded] :is(.slot-tabs, .filter-select) {
+    display: none;
+  }
+
   /* Room for "Any variant" in a third of the row. */
   .filter-select select {
     padding: 0 28px 0 10px;
@@ -3742,13 +3807,33 @@ a.variant-tab:hover {
   outline: none;
 }
 
+/* The panel's name, progress and way out stay on screen while its weapons scroll. */
 .setup__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 16px;
-  margin-bottom: 10px;
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 16px;
+  margin: -16px -20px 0;
+  padding: 12px 20px 10px;
+  background: var(--surface-1);
+}
+
+.setup__head > .panel-close {
+  grid-area: 1 / 2;
+}
+
+@media (min-width: 760px) {
+  .setup__head {
+    top: 49px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .setup__head > .panel-close {
+    grid-column: 3;
+  }
 }
 
 .setup__progress {
@@ -3811,14 +3896,15 @@ a.variant-tab:hover {
   }
 }
 
-/* Focus scrolls clear of that bar. */
+/* Focus scrolls clear of that bar, and of the panel's head. */
 .setup .tile,
 .scanner__review :is(input, button) {
-  scroll-margin-bottom: 84px;
+  scroll-margin-block: 84px;
 }
 
-.setup__close {
-  margin-left: auto;
+/* The scanner explains itself: the setup panel's own word on screenshots would say it twice. */
+body:has(.scanner) .setup-panel {
+  display: none;
 }
 
 .setup p + p {
@@ -4992,7 +5078,7 @@ button.tile {
   color: var(--text-2);
 }
 
-.inspect__close {
+.panel-close {
   width: 36px;
   height: 36px;
   margin: -6px -6px -6px 0;

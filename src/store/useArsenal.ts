@@ -72,7 +72,7 @@ const now = () => new Date().toISOString();
  * Sold and Not owned drop a weapon's copies and star. Held again within a minute, that was a slip, or
  * a tap round quick setup, so they come back; later, it is a new copy and starts from one.
  */
-const SLIP_MS = 60_000;
+export const SLIP_MS = 60_000;
 const dropped = new Map<string, { readonly entry: StoredEntry; readonly at: number }>();
 
 export const arsenalActions = {

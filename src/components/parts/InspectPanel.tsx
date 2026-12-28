@@ -11,6 +11,8 @@ import { Icon, type IconName } from '../Icon';
 import { useScreenActions } from '../shell/actions';
 import { StatusPicker } from '../StatusPicker';
 import { ArsenalTile, type TileWeapon } from './ArsenalTile';
+import { CloseButton } from './CloseButton';
+import { TryAgain } from './TryAgain';
 
 /**
  * Select, then inspect (design plan 11.6): the panel that opens beside a grid when a tile is
@@ -79,9 +81,7 @@ export function InspectPanel({
           <span className="sr-only">Inspecting </span>
           <span translate="no">{weapon.name}</span>
         </h2>
-        <button type="button" className="icon-button inspect__close" onClick={onClose} aria-label="Close" aria-keyshortcuts="Escape">
-          <Icon name="close" />
-        </button>
+        <CloseButton onClick={onClose} />
       </div>
 
       {verdict ? (
@@ -93,7 +93,13 @@ export function InspectPanel({
         </div>
       ) : (
         <p className="inspect__reason">
-          {graphStatus === 'error' ? 'Could not load the recipes. Reload to try again.' : 'Checking the recipes…'}
+          {graphStatus === 'error' ? (
+            <>
+              Could not load the recipes. <TryAgain />
+            </>
+          ) : (
+            'Checking the recipes…'
+          )}
         </p>
       )}
 
@@ -129,7 +135,7 @@ export function InspectPanel({
   );
   const open = (
     <Link href={`/w/${weapon.slug}/`} className="button button--main">
-      Open dossier
+      Open weapon page
       <Icon name="arrow-right" size={16} />
     </Link>
   );

@@ -158,7 +158,7 @@ export default function LabPage() {
           Select, then inspect
         </h2>
         <p className="lab__note">
-          Click or use the arrow keys to select; click again or press Enter to open the dossier; Esc closes the panel.
+          Click or use the arrow keys to select; click again or press Enter to open its page; Esc closes the panel.
         </p>
         <TileGrid weapons={grid} catalogue={catalogue} label="Weapons to inspect" />
       </section>

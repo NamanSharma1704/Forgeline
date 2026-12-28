@@ -8,6 +8,8 @@ import { allMastered, nextStatus, setupSteps } from '@/store/setup';
 import { arsenalActions, useArsenal } from '@/store/useArsenal';
 import { toTile, type ArsenalRow } from './ArsenalManager';
 import { TileFace } from './parts/ArsenalTile';
+import { CloseButton } from './parts/CloseButton';
+import { useScreenActions } from './shell/actions';
 
 /**
  * Quick setup (M6.5, 12.5): the recipe weapons a mastery-rank group at a time. One tap moves a
@@ -23,9 +25,13 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
   const bulkButton = useRef<HTMLButtonElement>(null);
 
   // Each step, and the end, starts with its heading, so keyboard and screen reader users land there.
+  // The heading sticks, so focusing it does not bring the step's first weapons back into view.
   useEffect(() => {
-    heading.current?.focus();
+    heading.current?.focus({ preventScroll: true });
+    const panel = heading.current?.closest('section');
+    if (panel && panel.getBoundingClientRect().top < 0) panel.scrollIntoView();
   }, [step]);
+  useScreenActions('setup', [{ id: 'setup-close', keyName: 'Escape', label: 'Close quick setup', keyOnly: true, run: onClose }]);
 
   const status = (slug: string) => (ready ? statusIn(arsenal, slug) : 'notOwned');
   const count = (wanted: OwnershipStatus) => rows.filter((row) => status(row.slug) === wanted).length;
@@ -34,9 +40,12 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
   if (step >= steps.length) {
     return (
       <section className="setup panel" aria-labelledby="setup-title">
-        <h2 id="setup-title" className="setup__title" ref={heading} tabIndex={-1}>
-          Set up
-        </h2>
+        <div className="setup__head">
+          <h2 id="setup-title" className="setup__title" ref={heading} tabIndex={-1}>
+            Set up
+          </h2>
+          <CloseButton onClick={onClose} />
+        </div>
         <p>
           Of the {rows.length} recipe weapons, you marked {count('mastered')} mastered, {count('owned')} owned
           and {count('sold')} sold. Every Keep or Safe on the site now follows that.
@@ -50,7 +59,7 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
             Sort my weapons
           </Link>
           <button type="button" className="button button--quiet" onClick={onClose}>
-            Close
+            Done
           </button>
         </div>
       </section>
@@ -72,6 +81,7 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
         <p className="setup__progress">
           Step {step + 1} of {steps.length} · {marked} of {rows.length} marked
         </p>
+        <CloseButton onClick={onClose} />
       </div>
       <div
         className="progress"
@@ -155,9 +165,6 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
         </button>
         <button type="button" className="button" onClick={() => setStep(step + 1)}>
           {step === steps.length - 1 ? 'Finish' : `Next: ${steps[step + 1]!.label}`}
-        </button>
-        <button type="button" className="link-button setup__close" onClick={onClose}>
-          Stop for now
         </button>
       </div>
     </section>

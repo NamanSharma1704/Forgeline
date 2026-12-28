@@ -9,6 +9,7 @@ import { useArsenal } from '@/store/useArsenal';
 import { useRecipeGraph } from '@/store/useRecipeGraph';
 import { hasMovedInApp, useScreenActions, type ScreenAction } from './shell/actions';
 import type { TileWeapon } from './parts/ArsenalTile';
+import { TryAgain } from './parts/TryAgain';
 import { useCopyText } from './useCopyText';
 import { VerdictCard, type CardTarget } from './VerdictCard';
 
@@ -79,7 +80,11 @@ export function PersonalVerdict({
       </>
     );
   } else if (personal && status === 'error') {
-    footnote = 'Could not load the recipe data to personalise this. Reload to try again.';
+    footnote = (
+      <>
+        Could not load the recipe data to personalise this. <TryAgain />
+      </>
+    );
   } else if (personal) {
     footnote = 'Checking your arsenal…';
   } else if (targets.length > 0) {
