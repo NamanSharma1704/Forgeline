@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   reactStrictMode: true,
   productionBrowserSourceMaps: false,
+  // Names this build. The service worker's cache carries it, and an open page looks for its own there
+  // to tell whether a newer build has taken over (src/components/ServiceWorkerManager.tsx).
+  env: {
+    BUILD_VERSION: `${process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'local'}-${new Date().toISOString()}`,
+  },
 };
 
 export default nextConfig;

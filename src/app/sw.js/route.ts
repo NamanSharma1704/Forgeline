@@ -9,19 +9,22 @@
  *     the 87 recipe weapons (the ones whose verdict needs the engine), plus the scripts, styles
  *     and fonts those pages name. About 1.1 MB over the wire, fetched in the background once per
  *     build.
- *   - Pages and data are network first: online, the player always gets the live build; offline,
- *     the last copy. Hashed assets, pictures and the scanner's versioned OCR files are cache first.
+ *   - Pages and data are network first, and checked with the server every time: online, the player
+ *     always gets the live build, on Back and in a reopened tab too, where a browser would otherwise
+ *     show its own saved copy; offline, the last copy. Hashed assets, pictures and the scanner's
+ *     versioned OCR files are cache first.
  *   - Any other weapon page offline falls back to /offline/, which can still answer: a weapon
  *     that feeds no recipe is Safe to sell, and the recipe data says which those are.
- *   - VERSION changes with every build, so a deploy installs a new worker that waits; the page
- *     offers "Reload" (ServiceWorkerManager) and only then does it take over.
+ *   - VERSION changes with every build, so a deploy installs a new worker, which takes over as soon
+ *     as it is ready. Pages opened since the deploy are already the new build; one still open from
+ *     before it offers "Reload" (ServiceWorkerManager), and never changes under the player.
  */
 
-import { allWeapons, weaponIndex } from '@/data/weapons';
+import { allWeapons } from '@/data/weapons';
 
 export const dynamic = 'force-static';
 
-const VERSION = `${weaponIndex.sourceVersion}-${process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'local'}-${new Date().toISOString()}`;
+const VERSION = process.env.BUILD_VERSION!;
 
 const CORE_PAGES = ['/', '/arsenal/', '/sweep/', '/plan/', '/ingredients/', '/about/'];
 const DATA = ['/search-index.json', '/graph.json', '/materials.json'];
@@ -79,7 +82,7 @@ async function precache() {
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(precache());
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -93,8 +96,10 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Pages built before 2026-12-29 send this from their Reload button and wait for a worker to take
+// over. This one already has, so load them afresh.
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data && event.data.type === 'SKIP_WAITING') event.waitUntil(event.source.navigate(event.source.url));
 });
 
 async function cacheFirst(request) {
@@ -107,7 +112,7 @@ async function cacheFirst(request) {
 
 async function networkFirst(request, fallback) {
   try {
-    const response = await fetch(request);
+    const response = await fetch(request, { cache: 'no-cache' });
     if (response.ok && !response.redirected) (await caches.open(CACHE)).put(request, response.clone());
     return response;
   } catch (error) {
