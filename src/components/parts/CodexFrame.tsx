@@ -24,7 +24,7 @@ export function CodexFrame({ weapon, priority = false }: { weapon: TileWeapon; p
       </span>
       <span className="codex-frame__mr">MR {weapon.mr}</span>
       <MasteredMark slug={weapon.slug} className="codex-frame__laurel" />
-      <WeaponArt weapon={weapon} size="large" priority={priority} />
+      <WeaponArt weapon={weapon} size="full" priority={priority} />
     </figure>
   );
 }

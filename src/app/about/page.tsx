@@ -34,7 +34,7 @@ export default function AboutPage() {
       <p>
         A script reads the weapon files, keeps every recipe component that is itself a weapon, adds
         up the copy counts, and writes one index the site is built from. Pictures are downloaded
-        during the same build and converted to WebP in two sizes, then served from Forgeline&apos;s
+        during the same build and converted to WebP in three sizes, then served from Forgeline&apos;s
         own hosting rather than someone else&apos;s server.
       </p>
       <p>

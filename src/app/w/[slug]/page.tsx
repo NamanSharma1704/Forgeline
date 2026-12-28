@@ -14,13 +14,12 @@ import { WeaponStatus } from '@/components/WeaponStatus';
 import { recipeGraph } from '@/data/engine';
 import type { RecipeSummary } from '@/data/recipe';
 import { shareMetadata } from '@/data/site';
-import { SLOT_LABEL, type Weapon } from '@/data/types';
+import type { Weapon } from '@/data/types';
 import { variantOf } from '@/data/variants';
 import {
   allWeapons,
   communityLinksOf,
   getWeapon,
-  incarnonGenesisOf,
   recipeOf,
   resolve,
   versionCallouts,
@@ -67,29 +66,13 @@ const toTile = (weapon: Weapon): TileWeapon => ({
 // rest. PersonalVerdict re-renders the card in the browser once the player has an arsenal.
 const evaluator = createEvaluator(recipeGraph, {});
 
-/** Every weapon reachable forward from this one, so any personal chain can be drawn. */
-function descendants(slug: string): string[] {
-  const seen = new Set<string>([slug]);
-  const queue = [slug];
-  while (queue.length) {
-    for (const edge of resolve(queue.shift()!).usedToBuild) {
-      if (!seen.has(edge.slug)) {
-        seen.add(edge.slug);
-        queue.push(edge.slug);
-      }
-    }
-  }
-  return [...seen];
-}
-
 const recipes = (n: number) => (n === 0 ? 'None' : n === 1 ? '1 recipe' : `${n} recipes`);
 
 /**
- * The weapon dossier (design plan 6), its Codex and Arsenal inspection. The Codex frame, name and
- * versions, then the verdict, then the player's own status, the ledger and field notes; the family
- * tree and the recipe in Foundry slots run the full width below. Two columns from 1024 px (the
- * verdict on the right); below that one column, with the verdict straight after the frame and
- * name, so a phone reaches the answer first.
+ * The weapon dossier (immersion plan 5.4), as the game's Arsenal: the name, versions, the player's own
+ * status, the ledger and field notes on the left, the weapon large in the middle, the verdict on the
+ * right; the family tree and the recipe in Foundry slots run the full width below. On narrow screens
+ * one column, with the verdict straight after the frame and name, so a phone reaches the answer first.
  */
 export default async function WeaponPage({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
@@ -106,10 +89,9 @@ export default async function WeaponPage({ params }: { params: Promise<Params> }
   const recipe = recipeOf(weapon);
   const hasRecipe = recipe.weapons.length > 0 || recipe.materials.length > 0;
 
-  // Tiles for every weapon the screen can draw: the chains ahead, and the weapons in each recipe shown.
+  // Tiles for the weapons in each recipe shown.
   const inRecipes = (summary: RecipeSummary) => summary.weapons.map((ingredient) => ingredient.slug);
   const tileSlugs = new Set([
-    ...descendants(slug),
     ...inRecipes(recipe),
     ...targets.flatMap((target) => inRecipes(target.recipe)),
   ]);
@@ -119,11 +101,9 @@ export default async function WeaponPage({ params }: { params: Promise<Params> }
   const versions = versionsOf(slug);
   const callouts = versionCallouts(slug);
   const outside = communityLinksOf(slug);
-  const incarnon = incarnonGenesisOf(weapon);
 
+  // The frame already shows the slot and the mastery rank.
   const facts: LedgerRow[] = [
-    { label: 'Slot', value: SLOT_LABEL[weapon.slot] },
-    { label: 'Mastery rank', value: `MR ${weapon.masteryReq}`, tone: 'gold' },
     { label: 'Foundry', value: recipe.buildTime ? shortTime(recipe.buildTime) : 'No recipe' },
     { label: 'Added in', value: weapon.introduced },
     { label: 'Ingredient for', value: recipes(weapon.usedToBuild.length) },
@@ -221,19 +201,10 @@ export default async function WeaponPage({ params }: { params: Promise<Params> }
 
         <Ledger className="dossier__facts" rows={facts} />
 
-        {(incarnon || callouts.length > 0) && (
+        {callouts.length > 0 && (
           <div className="dossier__notes">
-            {incarnon && (
-              <p className="field-note">
-                <span className="field-note__label">
-                  <Icon name="incarnon" size={16} />
-                  Incarnon Genesis
-                </span>
-                <span>Can take the {incarnon}.</span>
-              </p>
-            )}
             {callouts.map((callout) => (
-              <p key={callout} className="field-note field-note--steel">
+              <p key={callout} className="field-note">
                 <span className="field-note__label">
                   <Icon name="info" size={16} />
                   Versions

@@ -4,7 +4,6 @@ import type { Explanation, Tone, Verdict } from '@/engine';
 import { Icon, type IconName } from './Icon';
 import type { TileWeapon } from './parts/ArsenalTile';
 import { LiveTile } from './parts/LiveTile';
-import { DiamondNode } from './parts/marks';
 import { RecipeSlots } from './parts/RecipeSlots';
 import { StatusPicker } from './StatusPicker';
 
@@ -13,8 +12,8 @@ import { StatusPicker } from './StatusPicker';
  * panel with a 3 px edge in the verdict's colour, the crest, the engine's headline in capitals
  * (its words and counts unchanged) and the reason. Then each weapon it builds as a Foundry
  * blueprint row: its tile, NEEDS ×2, the reason, the player's status for it, and what one build
- * takes in Foundry slots. Then the chain beyond as small tiles joined by diamonds, the weapon itself
- * in gold, and the notes. Copy for clan chat and Plan a build live in the action bar.
+ * takes in Foundry slots, and the notes. The chain beyond is the page's family tree. Copy for clan
+ * chat and Plan a build live in the action bar.
  *
  * With `controls`, each row carries the player's status for that weapon, so a Check resolves into
  * Keep or Safe on the card itself (docs/verdict-rules.md, rule 2). PersonalVerdict renders it that
@@ -77,7 +76,7 @@ export function VerdictCard({
   explanation: Explanation;
   /** The weapons it builds, in verdict order. */
   targets: readonly CardTarget[];
-  /** Tiles for every weapon a chain or a recipe on the card can show, by slug. */
+  /** Tiles for every weapon a recipe on the card can show, by slug. */
   tiles: Readonly<Record<string, TileWeapon>>;
   /** Show a status picker on each card. */
   controls?: boolean;
@@ -89,19 +88,6 @@ export function VerdictCard({
   const e = explanation;
   const safe = e.tone === 'safe' || e.tone === 'safe-soft';
   const [recoveryTitle, recoveryText] = e.recovery ? splitLead(e.recovery) : [null, ''];
-
-  // Chains that reach past the first step; one step is already the card itself.
-  const seen = new Set<string>();
-  const chains = verdict.targets
-    .flatMap((target) => target.chains)
-    .map((chain) => [verdict.slug, ...chain])
-    .filter((chain) => chain.length > 2)
-    .filter((chain) => {
-      const key = chain.join('>');
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
 
   return (
     <section className={`verdict verdict--${e.tone} shape`} aria-labelledby="verdict-headline">
@@ -176,37 +162,6 @@ export function VerdictCard({
             })}
           </ul>
           {footnote && <p className="verdict__footnote">{footnote}</p>}
-        </div>
-      )}
-
-      {chains.length > 0 && (
-        <div className="verdict__section">
-          <h3 className="verdict__label">Down the chain</h3>
-          <ul className="lineages">
-            {chains.map((chain) => (
-              <li key={chain.join('>')}>
-                <ol className="lineage" aria-label={chain.map((slug) => tiles[slug]?.name ?? slug).join(', then ')}>
-                  {chain.map((slug, step) => {
-                    const tile = tiles[slug];
-                    return (
-                      <li key={slug} className="lineage__step">
-                        {step > 0 && (
-                          <span className="lineage__link" aria-hidden="true">
-                            <DiamondNode tone="steel" />
-                          </span>
-                        )}
-                        {tile ? (
-                          <LiveTile weapon={tile} size="small" href={step === 0 ? undefined : `/w/${slug}/`} selected={step === 0} />
-                        ) : (
-                          <span>{slug}</span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
-              </li>
-            ))}
-          </ul>
         </div>
       )}
 

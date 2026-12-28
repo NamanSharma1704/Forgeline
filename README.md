@@ -18,7 +18,7 @@ reads it and redeploys on each push to `main`, so nothing lives only on Vercel.
 | | |
 | --- | --- |
 | Data pipeline | Working. 621 player weapons, 46 recipe ingredients, verified against a committed fixture |
-| Images | Working. 256 px and 96 px WebP for every weapon, 12 MB total |
+| Images | Working. 512 px, 256 px and 96 px WebP for every weapon, 24 MB total |
 | Pages | Home, My Arsenal, sweep, planner, ingredient index, About, and a page per weapon. 636 pre-rendered files |
 | Search | Working. Typo tolerant, Prime aware, `/` from any page |
 | Verdict engine | Working and tested, in `src/engine/`, with every rule as a fixture in `tests/engine.test.ts` |

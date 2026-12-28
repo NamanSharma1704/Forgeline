@@ -7,7 +7,7 @@ import type { NextConfig } from 'next';
  * `output: 'export'` is what keeps that promise honest. It fails the build if a page ever reaches
  * for a request-time feature, which is exactly the guard we want while the site stays static.
  *
- * Images are pre-converted to WebP in two sizes by scripts/fetch-images.mjs, so Next's image
+ * Images are pre-converted to WebP in three sizes by scripts/fetch-images.mjs, so Next's image
  * optimiser has nothing to add and is turned off.
  */
 const nextConfig: NextConfig = {

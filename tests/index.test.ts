@@ -144,11 +144,12 @@ describe('verified recipe fixture', () => {
 });
 
 describe('images', () => {
-  it('has both tiers on disk for every weapon', () => {
+  it('has all three sizes on disk for every weapon', () => {
     const missing = index.weapons.filter(
       (weapon) =>
         !fs.existsSync(path.join(ROOT, 'public', weapon.image)) ||
-        !fs.existsSync(path.join(ROOT, 'public', weapon.thumb))
+        !fs.existsSync(path.join(ROOT, 'public', weapon.thumb)) ||
+        !fs.existsSync(path.join(ROOT, 'public', 'img', 'full', `${weapon.slug}.webp`))
     );
     expect(missing.map((weapon) => weapon.slug)).toEqual([]);
   });

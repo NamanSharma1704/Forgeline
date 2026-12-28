@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * Forgeline: download weapon art and convert it to the two WebP sizes the site serves.
+ * Forgeline: download weapon art and convert it to the three WebP sizes the site serves.
  *
  * Driven by data/index.json and data/images.manifest.json, so a normal month fetches only what
  * changed. The manifest records the sha256 of each source file, which is the only reliable change
  * signal: the upstream filenames are stable and carry no version.
  *
- * Measured on the current data: sources are 512x512 PNG with alpha averaging 34 KB, output is about
- * 12 KB at 256 px and 3 KB at 96 px, so the full set is roughly 9 MB from a 21 MB download.
+ * Measured on the current data: sources are 512x512 PNG with alpha averaging 31 KB, output is about
+ * 23 KB at 512 px (weapon pages only), 12 KB at 256 px and 3 KB at 96 px, so the full set is roughly
+ * 23 MB from an 18 MB download.
  *
  * Notes that cost time to rediscover:
  *   - cdn.warframestat.us/img/<name> 301-redirects to raw.githubusercontent.com, so redirects must
@@ -40,8 +41,10 @@ const require = createRequire(path.join(ROOT, 'package.json'));
 const sharp = require('sharp');
 
 const CDN = 'https://cdn.warframestat.us/img/';
+const FULL = { dir: path.join(ROOT, 'public', 'img', 'full'), size: 512, quality: 80 };
 const LARGE = { dir: path.join(ROOT, 'public', 'img'), size: 256, quality: 82 };
 const THUMB = { dir: path.join(ROOT, 'public', 'img', 'thumb'), size: 96, quality: 78 };
+const TIERS = [FULL, LARGE, THUMB];
 const MANIFEST = path.join(ROOT, 'data', 'images.manifest.json');
 const INDEX = path.join(ROOT, 'data', 'index.json');
 const RETRIES = 3;
@@ -68,8 +71,7 @@ const manifest = fs.existsSync(MANIFEST)
   ? JSON.parse(fs.readFileSync(MANIFEST, 'utf8'))
   : { schema: 1, generatedAt: null, sources: {} };
 
-fs.mkdirSync(LARGE.dir, { recursive: true });
-fs.mkdirSync(THUMB.dir, { recursive: true });
+for (const tier of TIERS) fs.mkdirSync(tier.dir, { recursive: true });
 
 /** source imageName -> every slug that uses it */
 const bySource = new Map();
@@ -78,12 +80,8 @@ for (const weapon of index.weapons) {
   bySource.set(weapon.imageSource, [...(bySource.get(weapon.imageSource) ?? []), weapon.slug]);
 }
 
-const outputsExist = (slugs) =>
-  slugs.every(
-    (slug) =>
-      fs.existsSync(path.join(LARGE.dir, `${slug}.webp`)) &&
-      fs.existsSync(path.join(THUMB.dir, `${slug}.webp`))
-  );
+const hasArt = (slug) => TIERS.every((tier) => fs.existsSync(path.join(tier.dir, `${slug}.webp`)));
+const outputsExist = (slugs) => slugs.every(hasArt);
 
 const work = [...bySource.entries()]
   .filter(
@@ -117,7 +115,7 @@ async function download(source) {
 }
 
 async function convert(buffer, slugs) {
-  for (const tier of [LARGE, THUMB]) {
+  for (const tier of TIERS) {
     const webp = await sharp(buffer)
       .resize(tier.size, tier.size, { fit: 'inside', withoutEnlargement: true })
       .webp({ quality: tier.quality, effort: 5 })
@@ -194,13 +192,11 @@ const du = (dir) =>
 console.log(`converted     ${fetched}`);
 console.log(`unchanged     ${unchanged}`);
 console.log(`downloaded    ${(bytesIn / 1024 / 1024).toFixed(1)} MB`);
-console.log(`on disk       ${((du(LARGE.dir) + du(THUMB.dir)) / 1024 / 1024).toFixed(1)} MB`);
+console.log(`on disk       ${(TIERS.reduce((total, tier) => total + du(tier.dir), 0) / 1024 / 1024).toFixed(1)} MB`);
 
 // A weapon with no art at all is a real gap: the page falls back to a silhouette, but we want to
 // know about it. Existing files are never deleted, so a failed refetch is not fatal.
-const missing = index.weapons.filter(
-  (weapon) => !fs.existsSync(path.join(LARGE.dir, `${weapon.slug}.webp`))
-);
+const missing = index.weapons.filter((weapon) => !hasArt(weapon.slug));
 if (failures.length) {
   console.log(`\n${failures.length} fetch failure(s):`);
   for (const failure of failures.slice(0, 20)) console.log(`  ${failure}`);
@@ -210,4 +206,4 @@ if (missing.length) {
   for (const weapon of missing.slice(0, 20)) console.log(`  ${weapon.slug}`);
   process.exit(1);
 }
-console.log('\nevery weapon has both image tiers');
+console.log('\nevery weapon has all three image sizes');
