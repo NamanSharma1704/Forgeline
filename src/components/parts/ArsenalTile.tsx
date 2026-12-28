@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import type { OwnershipStatus } from '@/data/types';
 import { Icon } from '../Icon';
-import { WeaponArt, type ArtSize, type ArtWeapon } from '../WeaponArt';
+import { WeaponArt, type ArtWeapon } from '../WeaponArt';
 
 /**
- * The Arsenal tile (design plan 11.1): the one way a weapon is shown in a grid, on every screen.
- * A dark chamfered tile, the art centred, a translucent nameplate along the bottom with the name in
- * capitals, the mastery rank top right, and the state marks top left: copies held, a cyan diamond
- * while owned, the laurel once mastered, the gold star for a favourite, New in its first month, Sold.
+ * The Arsenal tile (immersion plan 4): the one way a weapon is shown in a grid, on every screen. A
+ * plain square the art fills, the name in capitals and the mastery rank on a strip along its foot,
+ * and the state marks top left: copies held, a cyan diamond while owned, the laurel once mastered,
+ * the gold star for a favourite, New in its first month, Sold.
  *
  * The face is written in reading order (name, rank, marks) and the art is decorative, so a screen
  * reader hears "Bolto, mastery rank 7, 2 held, mastered" once, not the name twice.
@@ -29,7 +29,6 @@ export interface TileState {
   readonly isNew?: boolean;
 }
 
-const ART: Record<TileSize, ArtSize> = { large: 'large', medium: 'medium', small: 'thumb' };
 const MARK: Record<TileSize, number> = { large: 20, medium: 16, small: 14 };
 
 export function TileFace({
@@ -39,16 +38,19 @@ export function TileFace({
   favourite = false,
   count = 0,
   isNew = false,
-}: { weapon: TileWeapon; size?: TileSize } & TileState) {
+  named = true,
+}: { weapon: TileWeapon; size?: TileSize; named?: boolean } & TileState) {
   return (
     <>
-      <span className="tile__nameplate" translate="no">
-        {weapon.name}
-      </span>
-      <span className="tile__mr">
-        <span className="sr-only">, mastery rank </span>
-        <span aria-hidden="true">MR </span>
-        {weapon.mr}
+      <span className="tile__plate">
+        <span className={named ? 'tile__name' : 'sr-only'} translate="no">
+          {weapon.name}
+        </span>
+        <span className="tile__mr">
+          <span className="sr-only">, mastery rank </span>
+          <span aria-hidden="true">MR </span>
+          {weapon.mr}
+        </span>
       </span>
       <span className="tile__marks">
         {count > 1 && (
@@ -87,7 +89,7 @@ export function TileFace({
         )}
       </span>
       <span className="tile__art">
-        <WeaponArt weapon={weapon} size={ART[size]} decorative />
+        <WeaponArt weapon={weapon} size="large" decorative />
       </span>
     </>
   );
@@ -109,6 +111,7 @@ export function ArsenalTile({
   size = 'medium',
   href,
   selected = false,
+  named,
   box,
   ...state
 }: {
@@ -116,12 +119,14 @@ export function ArsenalTile({
   size?: TileSize;
   href?: string;
   selected?: boolean;
+  /** False where the name is already written beside the tile: it is then only read out. */
+  named?: boolean;
   /** An id for the family tree's wires to find this tile by. */
   box?: string;
 } & TileState) {
-  const face = <TileFace weapon={weapon} size={size} {...state} />;
+  const face = <TileFace weapon={weapon} size={size} named={named} {...state} />;
   const attributes = {
-    className: 'tile shape shape--frame',
+    className: 'tile',
     'data-selected': selected ? '' : undefined,
     'data-box': box,
     'data-slug': box ? weapon.slug : undefined,

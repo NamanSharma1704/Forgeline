@@ -365,42 +365,24 @@ button.shape:focus-visible,
 
 /*
  * Corner brackets (design plan 3.3): 8 px L-brackets in the two square corners, top left and
- * bottom right, drawn as layers of the face so they cost no markup. Steel at rest; gold when the
- * frame is selected; cyan while the search field it frames is in use. Offset and colour are
- * registered properties, so a selected tile's brackets close in on it (design plan 3.6).
+ * bottom right, drawn as layers of the face so they cost no markup. Only on the weapon frame, the
+ * verdict and the main search field, where they turn cyan while it is in use.
  */
-@property --bracket-offset {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 5px;
-}
-
-@property --bracket-colour {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: transparent;
-}
-
 .shape--frame,
 .verdict,
 .search--hero .search__field {
-  --bracket-offset: 5px;
+  --bracket-colour: transparent;
   --shape-brackets:
-    linear-gradient(var(--bracket-colour) 0 0) left var(--bracket-offset) top var(--bracket-offset) / 8px 1px no-repeat,
-    linear-gradient(var(--bracket-colour) 0 0) left var(--bracket-offset) top var(--bracket-offset) / 1px 8px no-repeat,
-    linear-gradient(var(--bracket-colour) 0 0) right var(--bracket-offset) bottom var(--bracket-offset) / 8px 1px no-repeat,
-    linear-gradient(var(--bracket-colour) 0 0) right var(--bracket-offset) bottom var(--bracket-offset) / 1px 8px no-repeat;
+    linear-gradient(var(--bracket-colour) 0 0) left 5px top 5px / 8px 1px no-repeat,
+    linear-gradient(var(--bracket-colour) 0 0) left 5px top 5px / 1px 8px no-repeat,
+    linear-gradient(var(--bracket-colour) 0 0) right 5px bottom 5px / 8px 1px no-repeat,
+    linear-gradient(var(--bracket-colour) 0 0) right 5px bottom 5px / 1px 8px no-repeat;
 }
 
 .codex-frame,
 .verdict,
 .search--hero .search__field {
   --bracket-colour: var(--bracket);
-}
-
-.shape--frame[aria-selected='true'],
-.shape--frame[aria-current='page'] {
-  --bracket-colour: var(--gold);
 }
 
 .search--hero .search__field:hover,
@@ -1018,6 +1000,11 @@ main:focus {
   color: var(--gold-bright);
 }
 
+/* Quick setup and the scanner have their own bar at the foot: while one is open, the screen is theirs. */
+body:has(:is(.setup, .scanner)) .action-dock {
+  display: none;
+}
+
 /* On phones the screen itself or the bottom bar offers these; the bar would only cover content. */
 @media (max-width: 759px) {
   .action-dock--wide,
@@ -1273,6 +1260,17 @@ main:focus {
   display: block;
   flex: none;
   object-fit: contain;
+}
+
+/* The box a picture takes when nothing around it says otherwise. */
+.weapon-art--thumb {
+  width: 44px;
+  height: 44px;
+}
+
+.weapon-art--large {
+  width: 224px;
+  height: 224px;
 }
 
 .weapon-art--fallback {
@@ -3051,44 +3049,6 @@ a.variant-tab:hover {
   list-style: none;
 }
 
-.starter {
-  --shape-edge: var(--edge-soft);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  padding: 12px 8px;
-  border: 0;
-  color: var(--text);
-  font: inherit;
-  text-align: center;
-  cursor: pointer;
-}
-
-.starter:hover {
-  --shape-fill: var(--surface-hover);
-}
-
-.starter[aria-pressed='true'] {
-  --shape-edge: var(--edge);
-  --shape-inset: 2px;
-}
-
-.starter__name {
-  margin-top: 4px;
-  font-weight: 600;
-}
-
-.starter__state {
-  color: var(--text-3);
-  font-size: var(--step--1);
-}
-
-.starter[aria-pressed='true'] .starter__state {
-  color: var(--text);
-}
-
 .chip__count {
   margin-left: 4px;
   opacity: 0.7;
@@ -3332,19 +3292,7 @@ a.variant-tab:hover {
   color: var(--focus);
 }
 
-/* The demand under an ingredient's nameplate: copies needed, Intermediate, what it builds. */
-.tile__extra {
-  order: 3;
-  align-self: stretch;
-  margin: 0 calc(var(--shape-inset) - 10px) var(--shape-inset);
-  padding: 6px 10px 9px;
-  border-top: 1px solid var(--border-hairline);
-}
-
-.tile:has(.tile__extra) .tile__nameplate {
-  margin-bottom: 0;
-}
-
+/* The demand under an ingredient's tile: copies needed, Intermediate, what it builds. */
 .demand {
   display: flex;
   flex-wrap: wrap;
@@ -3554,67 +3502,6 @@ a.variant-tab:hover {
   list-style: none;
 }
 
-/* One tap moves a weapon on. Each state has its edge colour and always its word. */
-.setup-tile {
-  --shape-edge: var(--edge-soft);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  width: 100%;
-  height: 100%;
-  padding: 12px 8px 10px;
-  border: 0;
-  color: var(--text);
-  font: inherit;
-  text-align: center;
-  cursor: pointer;
-}
-
-.setup-tile:hover {
-  --shape-fill: var(--surface-hover);
-}
-
-.setup-tile__name {
-  margin-top: 4px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.setup-tile__meta {
-  color: var(--text-3);
-  font-size: 0.75rem;
-}
-
-.setup-tile__status {
-  margin-top: 4px;
-  color: var(--text-3);
-  font-size: var(--step--1);
-  font-weight: 600;
-}
-
-/* The dimmed cyan: the full one is the focus edge. */
-.setup-tile[data-status='owned'] {
-  --shape-edge: var(--border-cyan);
-}
-
-.setup-tile[data-status='owned'] .setup-tile__status {
-  color: var(--focus);
-}
-
-.setup-tile[data-status='mastered'] {
-  --shape-edge: var(--safe);
-  --shape-fill: color-mix(in srgb, var(--safe) 8%, var(--surface-1));
-}
-
-.setup-tile[data-status='mastered'] .setup-tile__status {
-  color: var(--safe);
-}
-
-.setup-tile[data-status='sold'] .setup-tile__status {
-  color: var(--text-2);
-}
-
 .setup__nav,
 .setup__actions {
   display: flex;
@@ -3648,7 +3535,7 @@ a.variant-tab:hover {
 }
 
 /* Focus scrolls clear of that bar. */
-.setup-tile,
+.setup .tile,
 .scanner__review :is(input, button) {
   scroll-margin-bottom: 84px;
 }
@@ -4169,6 +4056,11 @@ a.variant-tab:hover {
 }
 
 
+/* The card is the frame here. */
+.sweep-card .tile {
+  border-width: 0 0 1px;
+}
+
 .sweep-card__reason {
   padding: 8px 10px 10px;
   color: var(--text-2);
@@ -4270,72 +4162,80 @@ a.variant-tab:hover {
 /* ------------------------------------------------------------------ parts: the Arsenal tile */
 
 /*
- * The Arsenal tile (design plan 11.1). The tile is clipped to its chamfer so the nameplate's strip
- * follows the cut. At rest it has no brackets; selected, gold brackets close in from 14 px to 5 px,
- * the edge turns gold and the face takes a gold wash. Hover brightens the edge; focus turns it cyan.
+ * The Arsenal tile (immersion plan 4), as the game's Inventory and Profile draw it: a plain square
+ * the art fills edge to edge, with the name and mastery rank on a solid strip along its foot and the
+ * player's marks in the top left corner. Selected, its edge turns gold and its corner folds over.
  */
 .tile {
-  --shape-fill: var(--surface-2);
-  --bracket-colour: transparent;
-  --bracket-offset: 14px;
-  --tile-art: 88px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr;
   width: 100%;
   min-width: 0;
-  padding: 28px 10px 0;
+  padding: 0;
+  border: 1px solid var(--border-steel);
+  background: var(--surface-2);
   color: var(--text);
+  font: inherit;
+  text-align: left;
   text-decoration: none;
-  clip-path: polygon(
-    0 0,
-    calc(100% - var(--cut)) 0,
-    100% var(--cut),
-    100% 100%,
-    var(--cut) 100%,
-    0 calc(100% - var(--cut))
-  );
-  transition:
-    --bracket-offset var(--dur-fast) var(--ease-sharp),
-    --bracket-colour var(--dur-fast) var(--ease-sharp);
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
 
-.tile[role='option'] {
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 164px;
+button.tile {
   cursor: pointer;
 }
 
-.tile[role='option']:hover {
-  --shape-edge: var(--border-control);
+/* The folded corner, tucked away until the tile is selected. */
+.tile::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(225deg, var(--gold) 50%, transparent 50%);
+  transform: scale(0);
+  transform-origin: top right;
+  transition: transform var(--dur-fast) var(--ease-sharp);
+  pointer-events: none;
+}
+
+/* :where, so a selected tile stays gold under the pointer. */
+:where(a, button).tile:hover {
+  border-color: var(--border-control);
 }
 
 .tile[aria-selected='true'],
 .tile[data-selected] {
-  --shape-edge: var(--gold);
-  --shape-fill: color-mix(in srgb, var(--gold) 10%, var(--surface-2));
-  --bracket-colour: var(--gold);
-  --bracket-offset: 5px;
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 10%, var(--surface-2));
 }
 
-.tile[role='option']:focus-visible {
-  outline: none;
-  --shape-edge: var(--focus);
-  --shape-inset: 2px;
+.tile[aria-selected='true']::after,
+.tile[data-selected]::after {
+  transform: none;
+}
+
+.tile[role='option'] {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 165px;
 }
 
 .tile__art {
-  order: 1;
-  display: grid;
-  place-items: center;
-  height: var(--tile-art);
-  margin-bottom: 10px;
+  grid-area: 1 / 1;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
 }
 
+/* Raised a little, so the strip covers the empty foot of the picture and not the weapon. */
 .tile__art .weapon-art {
-  width: var(--tile-art);
-  height: var(--tile-art);
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  transform: translateY(-8%) scale(0.84);
 }
 
 .tile[data-status='sold'] .tile__art {
@@ -4344,45 +4244,49 @@ a.variant-tab:hover {
 
 /* Beside weapons the player holds, the ones they do not hold step back. */
 .tile-grid:has(> [data-status='owned'], > [data-status='mastered']) > [data-status='notOwned'] .tile__art {
-  opacity: 0.55;
+  opacity: 0.65;
 }
 
-/* The nameplate: a translucent strip along the bottom, the name in capitals, two lines at most. */
-.tile__nameplate {
-  order: 2;
-  display: -webkit-box;
-  align-self: stretch;
-  /* Inside the edge, so the strip never paints over the border. */
-  margin: auto calc(var(--shape-inset) - 10px) var(--shape-inset);
-  padding: 7px 10px 8px;
-  overflow: hidden;
+/* Solid, so a name reads the same over any picture. As tall as the name needs: none is ever cut. */
+.tile__plate {
+  z-index: 1;
+  display: grid;
+  grid-area: 1 / 1;
+  align-self: end;
+  gap: 2px;
+  padding: 6px 8px 7px;
   border-top: 1px solid var(--border-hairline);
-  background: color-mix(in srgb, var(--bg) 55%, transparent);
-  font: 600 0.75rem / 1.3 var(--font-display);
-  letter-spacing: 0.06em;
-  text-align: center;
+  background: var(--surface-1);
+}
+
+.tile__name {
+  font: 600 0.75rem / 1.2 var(--font-display);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 .tile__mr {
-  position: absolute;
-  top: 8px;
-  right: 14px;
   color: var(--gold);
-  font: 700 0.6875rem / 1 var(--font-mono);
+  font: 700 0.6875rem / 1.1 var(--font-mono);
   letter-spacing: 0.04em;
 }
 
+/* On its own dark ground, for the same reason. */
 .tile__marks {
   position: absolute;
-  top: 6px;
-  left: 8px;
+  z-index: 1;
+  top: 0;
+  left: 0;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  padding: 5px 7px;
+  background: var(--surface-1);
+}
+
+.tile__marks:empty {
+  display: none;
 }
 
 .tile__count {
@@ -4393,6 +4297,7 @@ a.variant-tab:hover {
 /* Owned: a small cyan diamond, cyan being the owned colour (design plan 3.1). */
 .tile__owned {
   display: inline-grid;
+  padding: 2px;
 }
 
 .tile__owned-mark {
@@ -4413,56 +4318,67 @@ a.variant-tab:hover {
 }
 
 .tile__tag {
-  padding: 2px 5px;
-  border: 1px solid var(--border-orokin);
   color: var(--gold);
 }
 
 .tile__tag--sold {
-  border-color: var(--border-steel);
   color: var(--text-2);
 }
 
-.tile[data-size='large'] {
-  --tile-art: 200px;
-  padding-top: 34px;
+/* What a screen adds under the picture: a recipe's demand, a status to tap through. */
+.tile__extra {
+  display: block;
+  padding: 8px;
+  border-top: 1px solid var(--border-hairline);
 }
 
-.tile[data-size='large'] .tile__nameplate {
-  padding: 10px 12px 11px;
+/* The status as a word, where a tap on the tile changes it: quick setup and the starters. */
+.tile__state {
+  color: var(--text-2);
+  font: 600 var(--step--1) / 1.2 var(--font-body);
+}
+
+.tile[data-status='owned'] .tile__state {
+  color: var(--focus);
+}
+
+.tile[data-status='mastered'] .tile__state {
+  color: var(--gold);
+}
+
+/* Wider than tall, so the picture does not push the verdict down, and all of it above the strip. */
+.tile[data-size='large'] .tile__art {
+  aspect-ratio: 16 / 10;
+}
+
+.tile[data-size='large'] .tile__plate {
+  grid-area: 2 / 1;
+}
+
+.tile[data-size='large'] .tile__art .weapon-art {
+  transform: none;
+}
+
+.tile[data-size='large'] .tile__name {
   font-size: 1rem;
 }
 
-.tile[data-size='large'] .tile__mr {
-  top: 10px;
-  right: 18px;
-  font-size: 0.8125rem;
+.tile[data-size='small'] .tile__plate {
+  padding: 4px 6px 5px;
 }
 
-.tile[data-size='large'] .tile__marks {
-  top: 8px;
-  left: 10px;
+.tile[data-size='small']:has(.tile__name) .tile__art .weapon-art {
+  transform: translateY(-14%) scale(0.72);
 }
 
-.tile[data-size='small'] {
-  --tile-art: 44px;
-  padding-top: 24px;
-}
-
-.tile[data-size='small'] .tile__art {
-  margin-bottom: 6px;
-}
-
-.tile[data-size='small'] .tile__nameplate {
-  padding: 5px 8px 6px;
+.tile[data-size='small'] .tile__name {
   font-size: 0.6875rem;
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
+  letter-spacing: 0.02em;
 }
 
-.tile[data-size='small'] .tile__mr {
-  top: 7px;
-  right: 11px;
+.tile[data-size='small'] .tile__marks {
+  gap: 4px;
+  padding: 3px 4px;
 }
 
 /* ------------------------------------------------------------------ parts: Codex frame, ledger, slots */
@@ -4827,8 +4743,8 @@ a.variant-tab:hover {
   background: color-mix(in srgb, var(--bg) 80%, transparent);
 }
 
-.inspect--sheet .tile[data-size='large'] {
-  --tile-art: 140px;
+.inspect--sheet .tile[data-size='large'] .tile__art {
+  aspect-ratio: 5 / 2;
 }
 
 /* ------------------------------------------------------------------ parts: the lab page */
@@ -5021,7 +4937,6 @@ a.variant-tab:hover {
 kbd,
 .search__kbd,
 .chip__count,
-.setup-tile__meta,
 .tag,
 .resource-list__count {
   font-family: var(--font-mono);

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ArsenalTile, type TileWeapon } from '@/components/parts/ArsenalTile';
+import { ArsenalTile, TileFace, type TileWeapon } from '@/components/parts/ArsenalTile';
 import { CodexFrame } from '@/components/parts/CodexFrame';
 import { FoundrySlot } from '@/components/parts/FoundrySlot';
 import { Ledger } from '@/components/parts/Ledger';
@@ -58,7 +58,7 @@ export default function LabPage() {
         <h2 id="lab-tiles" className="section-title">
           Arsenal tiles
         </h2>
-        <p className="lab__note">Large, medium and small; then rest, mastered, favourite with copies held, new, sold and selected.</p>
+        <p className="lab__note">Large, medium and small; then each state, a status to tap through, and one beside its own name.</p>
         <div className="lab__row">
           <div className="lab__cell" style={{ width: 260 }}>
             <ArsenalTile weapon={bolto!} size="large" status="mastered" favourite count={2} />
@@ -78,6 +78,16 @@ export default function LabPage() {
             { label: 'New', node: <ArsenalTile weapon={artax!} isNew /> },
             { label: 'Sold', node: <ArsenalTile weapon={deth!} status="sold" /> },
             { label: 'Selected', node: <ArsenalTile weapon={bolto!} selected /> },
+            {
+              label: 'Tap through',
+              node: (
+                <button type="button" className="tile" data-status="mastered">
+                  <TileFace weapon={kuva!} status="mastered" />
+                  <span className="tile__extra tile__state">Mastered</span>
+                </button>
+              ),
+            },
+            { label: 'Named beside', node: <ArsenalTile weapon={hate!} named={false} /> },
           ].map(({ label, node }) => (
             <figure key={label} className="lab__cell" style={{ width: 168 }}>
               {node}

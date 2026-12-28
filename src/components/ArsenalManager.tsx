@@ -26,7 +26,7 @@ import { useScreenActions } from './shell/actions';
 import { Icon } from './Icon';
 import { QtyStepper } from './QtyStepper';
 import { StatusPicker } from './StatusPicker';
-import type { TileWeapon } from './parts/ArsenalTile';
+import { TileFace, type TileWeapon } from './parts/ArsenalTile';
 import { TileGrid } from './parts/TileGrid';
 import { QuickSetup } from './QuickSetup';
 import { ScreenHeader, Telemetry } from './shell/ScreenHeader';
@@ -74,6 +74,8 @@ export interface ArsenalRow extends ArtWeapon {
   readonly masteryReq: number;
 }
 
+export const toTile = (row: ArsenalRow): TileWeapon => ({ ...row, mr: row.masteryReq });
+
 type Scope = 'recipe' | 'ingredients' | 'all';
 
 const SLOT_ORDER: Slot[] = ['primary', 'secondary', 'melee', 'arch-gun', 'arch-melee', 'companion'];
@@ -102,7 +104,8 @@ function Starters({ rows }: { rows: readonly ArsenalRow[] }) {
           <li key={row.slug}>
             <button
               type="button"
-              className="starter shape"
+              className="tile"
+              data-status={status}
               aria-pressed={picked}
               onClick={() =>
                 // Toggle Owned on and off; never downgrade a weapon already mastered or sold.
@@ -111,9 +114,8 @@ function Starters({ rows }: { rows: readonly ArsenalRow[] }) {
                   : status === 'owned' && arsenalActions.setStatus(row.slug, 'notOwned')
               }
             >
-              <WeaponArt weapon={row} size="medium" decorative />
-              <span className="starter__name" translate="no">{row.name}</span>
-              <span className="starter__state">{picked ? STATUS_LABEL[status] : 'Tap to mark owned'}</span>
+              <TileFace weapon={toTile(row)} />
+              <span className="tile__extra tile__state">{picked ? STATUS_LABEL[status] : 'Tap to mark owned'}</span>
             </button>
           </li>
         );
@@ -271,7 +273,6 @@ export function ArsenalManager({
   const slots = SLOT_ORDER.filter((candidate) => rows.some((row) => row.slot === candidate));
 
   // Tiles for the grid, and for anything the inspect panel shows that the filters hide.
-  const toTile = (row: ArsenalRow): TileWeapon => ({ ...row, mr: row.masteryReq });
   const catalogue = useMemo(() => rows.map(toTile), [rows]);
   const visibleTiles = useMemo(() => visible.map(toTile), [visible]);
 

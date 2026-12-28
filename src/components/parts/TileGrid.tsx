@@ -153,7 +153,7 @@ export function TileGrid({
               role="option"
               aria-selected={selected === weapon.slug}
               tabIndex={weapon.slug === tabStop ? 0 : -1}
-              className="tile shape shape--frame"
+              className="tile"
               {...tileAttributes('medium', state)}
               onFocus={() => setStop(weapon.slug)}
               onClick={(event) => {

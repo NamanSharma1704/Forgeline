@@ -87,6 +87,7 @@ export function InspectPanel({
       <ArsenalTile
         weapon={weapon}
         size="large"
+        named={false}
         status={status}
         favourite={ready && favouriteIn(arsenal, weapon.slug)}
         count={ready ? arsenal.entries[weapon.slug]?.qty : undefined}

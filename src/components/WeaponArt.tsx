@@ -15,10 +15,13 @@ import { Silhouette } from './Silhouette';
  * React attaches its error handler, so the effect also checks for an already-broken image.
  */
 
-export type ArtSize = 'thumb' | 'medium' | 'large';
+export type ArtSize = 'thumb' | 'large';
 
-/** Display size in CSS pixels. Thumb and medium both use the 96 px file, sharp on 2x screens. */
-const PX: Record<ArtSize, number> = { thumb: 44, medium: 72, large: 224 };
+/**
+ * Display size in CSS pixels until the stylesheet says otherwise. Lists take the 96 px file; tiles,
+ * whose art fills them, and the weapon frame take the 256 px one.
+ */
+const PX: Record<ArtSize, number> = { thumb: 44, large: 224 };
 
 export interface ArtWeapon {
   readonly name: string;
@@ -57,7 +60,6 @@ export function WeaponArt({
         role={decorative ? undefined : 'img'}
         aria-label={decorative ? undefined : weapon.name}
         aria-hidden={decorative ? true : undefined}
-        style={{ width: px, height: px }}
       >
         <Silhouette slot={weapon.slot} />
       </span>

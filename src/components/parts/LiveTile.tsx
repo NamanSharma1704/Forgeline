@@ -17,6 +17,7 @@ export function LiveTile({
   href,
   selected = false,
   isNew = false,
+  named,
   box,
 }: {
   weapon: TileWeapon;
@@ -24,6 +25,8 @@ export function LiveTile({
   href?: string;
   selected?: boolean;
   isNew?: boolean;
+  /** False where the name is already written beside the tile. */
+  named?: boolean;
   box?: string;
 }) {
   const { ready, arsenal } = useArsenal();
@@ -35,6 +38,7 @@ export function LiveTile({
       href={href}
       selected={selected}
       isNew={isNew}
+      named={named}
       box={box}
       status={known ? statusIn(arsenal, weapon.slug) : null}
       favourite={ready && favouriteIn(arsenal, weapon.slug)}

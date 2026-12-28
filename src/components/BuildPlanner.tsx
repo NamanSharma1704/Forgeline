@@ -144,7 +144,7 @@ export function BuildPlanner() {
         <>
           <section className="blueprint-head shape shape--frame" aria-labelledby="plan-title">
             <div className="blueprint-head__tile">
-              <LiveTile weapon={tile(plan.target)} href={`/w/${plan.target}/`} />
+              <LiveTile weapon={tile(plan.target)} href={`/w/${plan.target}/`} named={false} />
             </div>
             <div className="blueprint-head__body">
               <p className="blueprint-head__kicker">Target blueprint</p>
@@ -199,7 +199,7 @@ export function BuildPlanner() {
                       const hasSlots = recipe.weapons.length > 0 || recipe.materials.length > 0;
                       return (
                         <li key={step.slug} className="blueprint blueprint--plan">
-                          <LiveTile weapon={tile(step.slug)} size="small" href={`/w/${step.slug}/`} />
+                          <LiveTile weapon={tile(step.slug)} size="small" href={`/w/${step.slug}/`} named={false} />
                           <div className="blueprint__body">
                             <p className="blueprint__head">
                               <span className="blueprint__name">

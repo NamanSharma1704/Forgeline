@@ -6,8 +6,8 @@ import type { OwnershipStatus } from '@/data/types';
 import { STATUS_LABEL, statusIn } from '@/store/arsenal';
 import { allMastered, nextStatus, setupSteps } from '@/store/setup';
 import { arsenalActions, useArsenal } from '@/store/useArsenal';
-import type { ArsenalRow } from './ArsenalManager';
-import { WeaponArt } from './WeaponArt';
+import { toTile, type ArsenalRow } from './ArsenalManager';
+import { TileFace } from './parts/ArsenalTile';
 
 /**
  * Quick setup (M6.5, 12.5): the recipe weapons a mastery-rank group at a time. One tap moves a
@@ -127,7 +127,7 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
             <li key={row.slug}>
               <button
                 type="button"
-                className="setup-tile shape"
+                className="tile"
                 data-status={now}
                 disabled={!ready}
                 aria-label={`${row.name}: ${STATUS_LABEL[now]}. Activate for ${STATUS_LABEL[next]}.`}
@@ -136,10 +136,8 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
                   setUndo(null);
                 }}
               >
-                <WeaponArt weapon={row} size="medium" decorative />
-                <span className="setup-tile__name" translate="no">{row.name}</span>
-                <span className="setup-tile__meta">MR {row.masteryReq}</span>
-                <span className="setup-tile__status">{STATUS_LABEL[now]}</span>
+                <TileFace weapon={toTile(row)} status={now} />
+                <span className="tile__extra tile__state">{STATUS_LABEL[now]}</span>
               </button>
             </li>
           );

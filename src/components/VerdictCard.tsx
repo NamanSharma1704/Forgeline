@@ -142,7 +142,7 @@ export function VerdictCard({
               const copies = perBuild(verdict, index);
               return (
                 <li key={target.slug} className="blueprint" data-tone={lineTone(verdict, index)}>
-                  <LiveTile weapon={target} size="small" href={`/w/${target.slug}/`} />
+                  <LiveTile weapon={target} size="small" href={`/w/${target.slug}/`} named={false} />
                   <div className="blueprint__body">
                     <p className="blueprint__head">
                       <span className="blueprint__name" translate="no">
