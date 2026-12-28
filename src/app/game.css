@@ -487,6 +487,16 @@ body:has(.console) .search-trigger {
   letter-spacing: 0;
 }
 
+.slot-tab,
+.slot-tab + .slot-tab {
+  gap: 6px;
+  padding: 0 3px;
+}
+
+.slot-tab:has(.slot-tab__word) {
+  padding-right: 8px;
+}
+
 .slot-tab[aria-pressed='true'],
 .view-toggle button[aria-pressed='true'] {
   border-color: var(--border-control);

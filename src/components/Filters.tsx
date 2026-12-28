@@ -132,8 +132,8 @@ export function SlotTabs({
 }) {
   return (
     <div className="slot-tabs" role="group" aria-label="Slot">
-      <button type="button" className="slot-tab slot-tab--all" aria-pressed={value === 'all'} onClick={() => onChange('all')}>
-        All
+      <button type="button" className="slot-tab" aria-pressed={value === 'all'} onClick={() => onChange('all')} title="All">
+        <Icon name="all" size={26} label="All" />
       </button>
       {slots.map((slot) => (
         <button
@@ -144,7 +144,7 @@ export function SlotTabs({
           onClick={() => onChange(slot)}
           title={SLOT_LABEL[slot]}
         >
-          <Icon name={slot} size={20} label={SLOT_LABEL[slot]} />
+          <Icon name={slot} size={26} label={SLOT_LABEL[slot]} />
           {value === slot && (
             <span className="slot-tab__word" aria-hidden="true">
               {SLOT_LABEL[slot]}

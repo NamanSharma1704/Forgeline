@@ -14,7 +14,7 @@ import { WeaponSearch } from './WeaponSearch';
 type Scope = 'all' | 'ingredients' | 'primary' | 'secondary' | 'melee';
 
 const SCOPES: readonly { scope: Scope; label: string; noun: string; icon: IconName }[] = [
-  { scope: 'all', label: 'All', noun: 'weapons', icon: 'diamond' },
+  { scope: 'all', label: 'All', noun: 'weapons', icon: 'all' },
   { scope: 'ingredients', label: 'Ingredients', noun: 'ingredients', icon: 'blueprint' },
   { scope: 'primary', label: 'Primary', noun: 'primaries', icon: 'primary' },
   { scope: 'secondary', label: 'Secondary', noun: 'secondaries', icon: 'secondary' },
@@ -51,7 +51,7 @@ export function HomeSearch({ counts }: { counts: Readonly<Record<Scope, number>>
             aria-pressed={scope === candidate}
             onClick={() => setScope(candidate)}
           >
-            <Icon name={icon} size={16} />
+            <Icon name={icon} size={20} />
             {label}
             <span className="scope-tab__count">{counts[candidate]}</span>
           </button>

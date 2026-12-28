@@ -19,7 +19,7 @@ export function CodexFrame({ weapon, priority = false }: { weapon: TileWeapon; p
         <path d="M100 6v188M6 100h188M30 30l140 140M170 30L30 170" />
       </svg>
       <span className="codex-frame__slot">
-        <Icon name={weapon.slot} size={16} />
+        <Icon name={weapon.slot} size={20} />
         {SLOT_LABEL[weapon.slot]}
       </span>
       <span className="codex-frame__mr">MR {weapon.mr}</span>

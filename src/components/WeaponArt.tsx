@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { Slot } from '@/data/types';
-import { Silhouette } from './Silhouette';
+import { Icon } from './Icon';
 
 /**
  * A weapon picture, served from Forgeline's own hosting (spec 5.11).
@@ -64,7 +64,7 @@ export function WeaponArt({
         aria-label={decorative ? undefined : weapon.name}
         aria-hidden={decorative ? true : undefined}
       >
-        <Silhouette slot={weapon.slot} />
+        <Icon name={weapon.slot} className="silhouette" />
       </span>
     );
   }
