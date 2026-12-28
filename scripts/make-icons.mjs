@@ -7,11 +7,12 @@
  *   public/icons/maskable-512.png manifest, purpose "maskable": the emblem inside the safe zone
  *   public/icons/emblem.webp      the header's, at three times its 36 px
  *
- * The favicon, src/app/icon.svg, is not made here: the detail blurs at 16 px, so it is a simple twin
- * drawn by hand. Run with `node scripts/make-icons.mjs` after changing the master. sharp is a dev
- * dependency.
+ * The browser tab's icon, src/app/icon.svg, is drawn by hand: the detail blurs at 16 px, so it is a
+ * simple twin. From it comes src/app/favicon.ico (16, 32 and 48 px), for Safari and whatever else does not
+ * take an SVG. Run with `node scripts/make-icons.mjs` after changing either. sharp is a dev dependency.
  */
 
+import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
@@ -37,3 +38,22 @@ await icon('public/icons/icon-192.png', 192, 0.92);
 await icon('public/icons/icon-512.png', 512, 0.88);
 await icon('public/icons/maskable-512.png', 512, 0.66);
 await icon('public/icons/emblem.webp', 108, 0.96, 1.12);
+
+/** An .ico is a six-byte header, one sixteen-byte entry per picture, then the pictures, here as PNG. */
+const sizes = [16, 32, 48];
+const pictures = await Promise.all(sizes.map((size) => sharp(at('src/app/icon.svg')).resize(size, size).png().toBuffer()));
+const head = Buffer.alloc(6 + 16 * sizes.length);
+head.writeUInt16LE(1, 2);
+head.writeUInt16LE(sizes.length, 4);
+let offset = head.length;
+pictures.forEach((picture, i) => {
+  const entry = 6 + 16 * i;
+  head.writeUInt8(sizes[i], entry);
+  head.writeUInt8(sizes[i], entry + 1);
+  head.writeUInt16LE(1, entry + 4);
+  head.writeUInt16LE(32, entry + 6);
+  head.writeUInt32LE(picture.length, entry + 8);
+  head.writeUInt32LE(offset, entry + 12);
+  offset += picture.length;
+});
+await writeFile(at('src/app/favicon.ico'), Buffer.concat([head, ...pictures]));

@@ -126,6 +126,20 @@ body:has(:is(.setup, .scanner)) .backdrop--front {
   body:has(.arsenal-filters):not(:has(:is(.setup, .scanner))) .backdrop--front {
     --bars: calc(191px + 1rem);
   }
+
+  /* A new player's setup panel comes before the filters, which stick only once it has scrolled away. Until
+     then the front copy must stop at the title, so here the filters carry the picture themselves. */
+  body:has(.setup-panel ~ .arsenal-filters):not(:has(:is(.setup, .scanner))) .backdrop--front {
+    --bars: 107px;
+  }
+
+  .setup-panel ~ .arsenal-filters::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 -50vw;
+    background: var(--art) center / cover fixed, var(--ground) fixed;
+  }
 }
 
 /* The bars' ground and the weapon's platform run past the content to the window's edges, no further. */
