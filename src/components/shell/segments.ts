@@ -1,15 +1,13 @@
-import type { IconName } from '../Icon';
-
 /**
  * The four screens a player moves between (design plan 4.3), always one click away: the segment
- * tabs on wide screens, the bottom bar on phones. Routes keep their old paths; the planner is
+ * tabs under the title. Routes keep their old paths; the planner is
  * labelled Foundry, as in the game.
  */
-export const SEGMENTS: readonly { href: string; label: string; icon: IconName }[] = [
-  { href: '/arsenal/', label: 'Arsenal', icon: 'slots' },
-  { href: '/sweep/', label: 'Sweep', icon: 'sell' },
-  { href: '/plan/', label: 'Foundry', icon: 'queue' },
-  { href: '/ingredients/', label: 'Ingredients', icon: 'blueprint' },
+export const SEGMENTS: readonly { href: string; label: string }[] = [
+  { href: '/arsenal/', label: 'Arsenal' },
+  { href: '/sweep/', label: 'Sweep' },
+  { href: '/plan/', label: 'Foundry' },
+  { href: '/ingredients/', label: 'Ingredients' },
 ];
 
 /** "/plan" and "/plan/" alike. */

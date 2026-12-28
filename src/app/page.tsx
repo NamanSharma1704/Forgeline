@@ -68,7 +68,7 @@ const answersFor = (weapons: readonly TileWeapon[]) =>
  * search under it, first: checking a weapon in five seconds is still the job. Then the four screens as
  * a mosaic of pictures with their live figures, and the shelves of weapons to check, each with its
  * verdict: first checks, weapons new this month, and those recently checked in this browser. On phones
- * the shelves come before the mosaic, since the bottom bar already has the four screens.
+ * the shelves come before the mosaic, since the tabs above already have the four screens.
  */
 export default function HomePage() {
   const total = allWeapons().length;

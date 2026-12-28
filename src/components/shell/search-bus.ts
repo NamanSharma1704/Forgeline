@@ -1,5 +1,5 @@
 /**
- * Opening search from anywhere: the top bar's button, the phone bar's tab, "/" and Ctrl+K all ask
+ * Opening search from anywhere: the header's button, "/" and Ctrl+K all ask
  * the one overlay to open, through a window event, so none of them needs to be its parent.
  */
 const OPEN_SEARCH = 'forgeline:open-search';

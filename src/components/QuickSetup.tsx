@@ -31,7 +31,7 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
     const panel = heading.current?.closest('section');
     if (panel && panel.getBoundingClientRect().top < 0) panel.scrollIntoView();
   }, [step]);
-  useScreenActions('setup', [{ id: 'setup-close', keyName: 'Escape', label: 'Close quick setup', keyOnly: true, run: onClose }]);
+  useScreenActions('setup', [{ id: 'setup-close', keyName: 'Escape', label: 'Close quick setup', run: onClose }]);
 
   const status = (slug: string) => (ready ? statusIn(arsenal, slug) : 'notOwned');
   const count = (wanted: OwnershipStatus) => rows.filter((row) => status(row.slug) === wanted).length;

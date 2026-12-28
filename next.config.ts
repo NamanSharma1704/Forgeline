@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   reactStrictMode: true,
   productionBrowserSourceMaps: false,
+  // No badge over the page while developing: the preview shows what players see.
+  devIndicators: false,
   // Names this build. The service worker's cache carries it, and an open page looks for its own there
   // to tell whether a newer build has taken over (src/components/ServiceWorkerManager.tsx).
   env: {

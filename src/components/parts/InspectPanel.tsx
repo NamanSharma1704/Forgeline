@@ -20,7 +20,7 @@ import { TryAgain } from './TryAgain';
  * builds, and the way into its full dossier, all without leaving the grid.
  *
  * On a wide screen it is a labelled region beside the grid, never taller than the window: its details
- * scroll above the link to the dossier. Esc (through the action bar's keys) closes it. On phones and
+ * scroll above the link to the dossier. Esc closes it. On phones and
  * tablets it is a bottom sheet: a modal dialog, so focus stays inside and Esc closes it natively.
  * Either way the caller returns focus to the tile it came from.
  */
@@ -66,7 +66,7 @@ export function InspectPanel({
         })
     : [];
 
-  useScreenActions('inspect', asSheet ? [] : [{ id: 'inspect-close', keyName: 'Escape', label: 'Close the inspect panel', keyOnly: true, run: onClose }]);
+  useScreenActions('inspect', asSheet ? [] : [{ id: 'inspect-close', keyName: 'Escape', label: 'Close the inspect panel', run: onClose }]);
 
   const sheet = useRef<HTMLDialogElement>(null);
   useEffect(() => {

@@ -64,8 +64,8 @@ export function IngredientIndex({
   const view = oneOf<'grid' | 'list'>(params.get('view'), ['list'], 'grid');
   const setView = (next: 'grid' | 'list') => setParams({ view: next === 'grid' ? null : next });
   useScreenActions('ingredients-view', [
-    { id: 'grid', keyName: 'g', label: 'Grid view', keyOnly: true, run: () => setView('grid') },
-    { id: 'list', keyName: 'l', label: 'List view', keyOnly: true, run: () => setView('list') },
+    { id: 'grid', keyName: 'g', label: 'Grid view', run: () => setView('grid') },
+    { id: 'list', keyName: 'l', label: 'List view', run: () => setView('list') },
   ]);
   const { ready, arsenal } = useArsenal();
   const holds = (slug: string) => {

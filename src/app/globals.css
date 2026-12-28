@@ -433,8 +433,7 @@ button.shape:focus-visible,
  * them, gold for an ordinary action, steel for a quiet one, red for one that destroys. The one main
  * action of a panel is .button--main, a long six-sided frame. The rest are .link-button.
  */
-.button,
-.dock-action {
+.button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -455,8 +454,7 @@ button.shape:focus-visible,
     color var(--dur-fast) var(--ease-out);
 }
 
-.button:hover,
-.dock-action:hover {
+.button:hover {
   border-color: var(--gold-bright);
   background-color: var(--surface-3);
 }
@@ -523,9 +521,7 @@ button.shape:focus-visible,
 /* ------------------------------------------------------------------ shell: the Orbiter bar */
 
 /*
- * The Orbiter bar (design plan 4.3): one row, sticky from tablet width up, flat obsidian over an
- * Orokin gold hairline. Emblem and name, the four screens, then mastery, search and theme. On phones
- * it is the emblem, the name and the theme switch; the rest is in the bottom bar.
+ * The Orbiter bar (design plan 4.3): the emblem, the tools and the four screens. Its look is in game.css.
  */
 .orbiter-bar {
   position: relative;
@@ -536,12 +532,6 @@ button.shape:focus-visible,
   border-bottom: 1px solid var(--border-orokin);
 }
 
-@media (min-width: 760px) {
-  .orbiter-bar {
-    position: sticky;
-    top: 0;
-  }
-}
 
 .orbiter-bar__inner {
   display: flex;
@@ -559,11 +549,6 @@ button.shape:focus-visible,
   text-transform: uppercase;
   text-decoration: none;
   color: var(--text);
-}
-
-/* Optical: wide tracking leaves a trailing gap after the last letter. */
-.wordmark__name {
-  margin-right: -0.22em;
 }
 
 /* The emblem is the crest (the app icon's artwork), drawn inline so it renders the same everywhere.
@@ -658,7 +643,6 @@ button.shape:focus-visible,
   font-variant-numeric: tabular-nums;
 }
 
-/* Search: shaped like a field, so it reads as one, with its key. */
 .search-trigger {
   display: inline-flex;
   align-items: center;
@@ -680,38 +664,10 @@ button.shape:focus-visible,
   color: var(--text);
 }
 
-.search-trigger__label {
-  min-width: 8rem;
-  text-align: left;
-}
-
-/* Narrower desktops: the readout goes first, then the search label. */
-@media (max-width: 1179px) {
-  .readout {
-    display: none;
-  }
-}
-
 @media (max-width: 1023px) {
-  .search-trigger__label {
-    display: none;
-  }
-
   .segment-tab {
     padding: 0 10px;
     letter-spacing: 0.1em;
-  }
-}
-
-/* Phones: the emblem, the name and the theme switch. */
-@media (max-width: 759px) {
-  .segment-tabs,
-  .search-trigger {
-    display: none;
-  }
-
-  .orbiter-bar__tools {
-    margin-left: auto;
   }
 }
 
@@ -736,7 +692,8 @@ button.shape:focus-visible,
 }
 
 @media (hover: none), (max-width: 759px) {
-  .keycap {
+  .keycap,
+  .when-keyboard {
     display: none;
   }
 }
@@ -977,168 +934,6 @@ main:focus {
 
 .status-strip a {
   color: var(--text-2);
-}
-
-/* ------------------------------------------------------------------ shell: phones' bottom bar */
-
-/* Search and the four screens along the bottom (design plan 4.6), icon over label. */
-.bottom-bar {
-  display: none;
-}
-
-@media (max-width: 759px) {
-  .bottom-bar {
-    position: fixed;
-    z-index: var(--z-sticky);
-    right: 0;
-    bottom: 0;
-    left: 0;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
-    background: var(--header-bg);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    border-top: 1px solid var(--border-orokin);
-  }
-
-  .bottom-bar__item {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-height: 60px;
-    padding: 6px 2px;
-    border: 0;
-    background: none;
-    color: var(--text-2);
-    font: 600 0.6875rem / 1 var(--font-body);
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  /* The current screen: gold, with a gold line along the top. */
-  .bottom-bar__item[aria-current='page'] {
-    color: var(--gold);
-  }
-
-  .bottom-bar__item[aria-current='page']::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    right: 22%;
-    left: 22%;
-    height: 2px;
-    background: var(--gold);
-  }
-
-  .bottom-bar__item:focus-visible {
-    outline-offset: -3px;
-  }
-
-  body {
-    padding-bottom: calc(60px + env(safe-area-inset-bottom));
-  }
-}
-
-/* ------------------------------------------------------------------ shell: action bar */
-
-/*
- * The action bar (design plan 4.4): bottom right, aligned with the content's right edge; on phones
- * a centred row above the bottom bar. The page gains room at its foot so nothing ends up under it.
- */
-.action-dock {
-  position: fixed;
-  z-index: var(--z-raised);
-  right: max(var(--gutter), env(safe-area-inset-right), calc((100% - var(--container)) / 2));
-  bottom: max(16px, env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.dock-action {
-  min-height: 38px;
-  padding: 0 14px;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-}
-
-/* The screen's main action. */
-.dock-action--primary {
-  background: color-mix(in srgb, var(--gold) 16%, var(--surface-2));
-  color: var(--gold-bright);
-}
-
-/* Quick setup and the scanner have their own bar at the foot: while one is open, the screen is theirs. */
-body:has(:is(.setup, .scanner)) .action-dock {
-  display: none;
-}
-
-/* On phones the screen itself or the bottom bar offers these; the bar would only cover content. */
-@media (max-width: 759px) {
-  .action-dock--wide,
-  .dock-action--wide {
-    display: none;
-  }
-}
-
-.dock-action--help {
-  padding: 0 8px;
-}
-
-@media (min-width: 760px) {
-  body:has(.action-dock) {
-    padding-bottom: 72px;
-  }
-
-  /* The screen fades out at its foot, as the game's grids do, so the actions never sit on content. */
-  .action-dock::before {
-    content: '';
-    position: fixed;
-    z-index: -1;
-    inset: auto 0 0;
-    height: 72px;
-    background: linear-gradient(transparent, var(--bg) 60%);
-    pointer-events: none;
-  }
-}
-
-@media (max-width: 759px) {
-  .action-dock {
-    right: 0;
-    bottom: calc(60px + env(safe-area-inset-bottom));
-    left: 0;
-    justify-content: center;
-    padding: 8px;
-    border-top: 1px solid var(--border-hairline);
-    background: var(--bg);
-  }
-
-  .dock-action {
-    padding: 0 10px;
-    letter-spacing: 0.02em;
-  }
-
-  .dock-action--help {
-    display: none;
-  }
-
-  .dock-action--compact .dock-action__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  body:has(.action-dock:not(.action-dock--wide)) {
-    padding-bottom: calc(124px + env(safe-area-inset-bottom));
-  }
 }
 
 /* ------------------------------------------------------------------ shell: search and keys */
@@ -3374,13 +3169,6 @@ a.variant-tab:hover {
   }
 }
 
-/* From tablet width up the action bar has it. */
-@media (min-width: 760px) {
-  .result-count__setup {
-    display: none;
-  }
-}
-
 .filter-fold {
   display: none;
 }
@@ -3700,8 +3488,17 @@ a.variant-tab:hover {
   color: var(--focus);
 }
 
-.result-count__setup {
-  float: right;
+.result-count__tools {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 14px;
+}
+
+@media (max-width: 759px) {
+  .result-count__tools {
+    display: flex;
+    margin: 8px 0 0;
+  }
 }
 
 /*
@@ -3877,26 +3674,7 @@ a.variant-tab:hover {
   margin-top: 14px;
 }
 
-/* A group can run to 35 tiles: Back and Next stay on screen while it scrolls. */
-.setup__nav {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  margin-bottom: -16px;
-  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--edge-subtle);
-  background: var(--surface-1);
-}
-
-/* Phones have the bottom bar fixed over the foot of the page: stick above it, not underneath. */
-@media (max-width: 759px) {
-  .setup__nav {
-    bottom: calc(60px + env(safe-area-inset-bottom));
-    padding-bottom: 12px;
-  }
-}
-
-/* Focus scrolls clear of that bar, and of the panel's head. */
+/* Focus scrolls clear of the panel's head. */
 .setup .tile,
 .scanner__review :is(input, button) {
   scroll-margin-block: 84px;
@@ -4414,23 +4192,32 @@ body:has(.scanner) .setup-panel {
   color: var(--text);
 }
 
-/* The last sale. On narrower screens the action bar has Undo, always within reach of the thumb. */
+/* The last sale. On narrower screens it waits right under the tabs, wherever the page is scrolled to. */
 .inventory-bar__undo {
-  display: none;
+  position: fixed;
+  z-index: var(--z-raised);
+  top: calc(var(--tabs) + 8px);
+  right: var(--gutter);
+  left: var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--border-control);
+  background: var(--surface-1);
 }
 
 @media (min-width: 1024px) {
   .inventory-bar__undo {
+    position: static;
     display: grid;
-    gap: 12px;
     margin-top: 18px;
-    padding-top: 16px;
+    padding: 16px 0 0;
+    border: 0;
     border-top: 1px solid var(--border-hairline);
+    background: none;
     font-size: var(--step--1);
-  }
-
-  .dock-action[data-action='undo'] {
-    display: none;
   }
 }
 
@@ -4542,7 +4329,7 @@ body:has(.scanner) .setup-panel {
   z-index: 30;
   left: 16px;
   right: 16px;
-  bottom: max(16px, env(safe-area-inset-bottom));
+  top: calc(var(--row) + var(--tabs) + 12px);
   display: flex;
   align-items: center;
   gap: 8px 12px;
@@ -4562,27 +4349,8 @@ body:has(.scanner) .setup-panel {
 
 @keyframes update-bar-in {
   from {
-    transform: translateY(12px);
+    transform: translateY(-12px);
     opacity: 0;
-  }
-}
-
-/* ------------------------------------------------------------------ update bar on phones */
-
-/* Above the phones' bottom bar, where it would otherwise sit underneath. */
-@media (max-width: 759px) {
-  .update-bar {
-    bottom: calc(68px + env(safe-area-inset-bottom));
-  }
-
-  body:has(.action-dock:not(.action-dock--wide)) .update-bar {
-    bottom: calc(128px + env(safe-area-inset-bottom));
-  }
-}
-
-@media (min-width: 760px) {
-  body:has(.action-dock) .update-bar {
-    bottom: calc(80px + env(safe-area-inset-bottom));
   }
 }
 
@@ -5049,8 +4817,8 @@ button.tile {
     position: sticky;
     top: var(--frame, 60px);
     grid-template-rows: minmax(0, 1fr) auto;
-    /* Clear of the frame above and of the action bar below. */
-    max-height: calc(100dvh - var(--frame, 60px) - 72px);
+    /* Clear of the frame above and of the window's foot. */
+    max-height: calc(100dvh - var(--frame, 60px) - 24px);
   }
 
   /* Scrolls inside the frame, with room round its edges for focus rings. */
@@ -5240,8 +5008,7 @@ button.tile {
 
 /*
  * In-page jumps glide, unless the player has asked for less motion. Page changes stay instant
- * (data-scroll-behavior on <html>). From tablet width the command bar is sticky, so a jump stops
- * clear of it.
+ * (data-scroll-behavior on <html>). The tabs stick, so a jump stops clear of them.
  */
 @media (prefers-reduced-motion: no-preference) {
   html {
@@ -5249,26 +5016,8 @@ button.tile {
   }
 }
 
-@media (min-width: 760px) {
-  html {
-    scroll-padding-top: 80px;
-  }
-
-  /* Nor under the action bar at the foot. */
-  html:has(.action-dock) {
-    scroll-padding-bottom: 80px;
-  }
-}
-
-/* Phones: jumps and focus stop above the bottom bar, and the action bar when there is one. */
-@media (max-width: 759px) {
-  html {
-    scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom));
-  }
-
-  html:has(.action-dock:not(.action-dock--wide)) {
-    scroll-padding-bottom: calc(128px + env(safe-area-inset-bottom));
-  }
+html {
+  scroll-padding-top: 80px;
 }
 
 /*
@@ -5365,14 +5114,6 @@ button.tile {
   view-transition-name: top-bar;
 }
 
-.bottom-bar {
-  view-transition-name: bottom-bar;
-}
-
-.action-dock {
-  view-transition-name: action-bar;
-}
-
 ::view-transition {
   pointer-events: none;
 }
@@ -5389,26 +5130,16 @@ button.tile {
   animation-timing-function: var(--ease-out);
 }
 
-::view-transition-group(action-bar) {
-  z-index: 2;
-  animation: none;
-}
-
-::view-transition-group(top-bar),
-::view-transition-group(bottom-bar) {
+::view-transition-group(top-bar) {
   z-index: 3;
   animation: none;
 }
 
-::view-transition-old(top-bar),
-::view-transition-old(bottom-bar),
-::view-transition-old(action-bar) {
+::view-transition-old(top-bar) {
   display: none;
 }
 
-::view-transition-new(top-bar),
-::view-transition-new(bottom-bar),
-::view-transition-new(action-bar) {
+::view-transition-new(top-bar) {
   animation: none;
 }
 

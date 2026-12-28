@@ -1,31 +1,17 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
-import type { IconName } from '../Icon';
 
 /**
- * The action bar's registry (design plan 4.4). A screen registers its primary actions here, each
- * with its key; the one ActionDock in the layout draws them bottom right and runs them from the
- * keyboard. A component that already shows its own control (the favourite toggle, the view
- * switch) registers its key with `keyOnly`, so the key works and is listed under "?" without a
- * second button.
+ * The registry of keys. A screen registers what its keys do for as long as it is mounted; ScreenKeys, in
+ * the layout, runs them and lists them under "?". The control itself is the screen's own.
  */
 export interface ScreenAction {
   readonly id: string;
   readonly label: string;
   /** One key: a letter, or "Escape". Letters are matched without case. */
-  readonly keyName?: string;
-  readonly icon?: IconName;
-  readonly href?: string;
-  readonly run?: () => void;
-  /** The screen's main action, lit cyan. */
-  readonly primary?: boolean;
-  /** The key works and is listed, but the control lives elsewhere on the screen. */
-  readonly keyOnly?: boolean;
-  /** Icon only on phones, where the bar is short of room; the label stays for screen readers. */
-  readonly compact?: boolean;
-  /** Not in the bar on phones, where the screen itself or the bottom bar offers it. */
-  readonly wide?: boolean;
+  readonly keyName: string;
+  readonly run: () => void;
 }
 
 const owners = new Map<string, readonly ScreenAction[]>();
@@ -70,9 +56,6 @@ export function useScreenActions(owner: string, actions: readonly ScreenAction[]
 
 /** "Escape" reads as "Esc"; letters as capitals. */
 export const keyLabel = (keyName: string) => (keyName === 'Escape' ? 'Esc' : keyName.toUpperCase());
-
-/** For aria-keyshortcuts: "C", "Escape". */
-export const keyAria = (keyName: string) => (keyName.length === 1 ? keyName.toUpperCase() : keyName);
 
 /** Whether the player has moved between screens in this tab, so "Back" stays on the site. */
 let movedInApp = false;

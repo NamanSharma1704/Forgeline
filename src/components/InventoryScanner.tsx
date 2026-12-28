@@ -267,7 +267,7 @@ export function InventoryScanner({
   const close = () => {
     if (!unsaved || window.confirm(DISCARD)) onClose();
   };
-  useScreenActions('scanner', [{ id: 'scanner-close', keyName: 'Escape', label: 'Close the scanner', keyOnly: true, run: close }]);
+  useScreenActions('scanner', [{ id: 'scanner-close', keyName: 'Escape', label: 'Close the scanner', run: close }]);
 
   // shortcut: guards closing the tab and clicking a link. Back, and opening a weapon from the
   // keyboard, still leave without asking: Next has no hook to stop those.

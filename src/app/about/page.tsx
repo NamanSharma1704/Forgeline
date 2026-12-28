@@ -103,6 +103,13 @@ export default function AboutPage() {
         </div>
       </dl>
 
+      <div className="when-keyboard">
+        <h2>Keys</h2>
+        <p>
+          Every screen works from the keyboard too. Press <kbd className="keycap">?</kbd> on any of them to see its keys.
+        </p>
+      </div>
+
       <h2>Source</h2>
       <p>
         Recipes, weapon names, mastery ranks and pictures come from{' '}

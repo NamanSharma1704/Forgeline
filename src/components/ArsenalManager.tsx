@@ -152,8 +152,8 @@ export function ArsenalManager({
   const setView = (next: 'list' | 'grid') => setParams({ view: next === 'grid' ? null : next });
   // G and L switch the view (design plan 4.4); the switch itself shows the keys.
   useScreenActions('arsenal-view', [
-    { id: 'grid', keyName: 'g', label: 'Grid view', keyOnly: true, run: () => setView('grid') },
-    { id: 'list', keyName: 'l', label: 'List view', keyOnly: true, run: () => setView('list') },
+    { id: 'grid', keyName: 'g', label: 'Grid view', run: () => setView('grid') },
+    { id: 'list', keyName: 'l', label: 'List view', run: () => setView('list') },
   ]);
   const [setupOpen, setSetupOpen] = useState(false);
   const [folded, setFolded] = useState(true);
@@ -180,11 +180,6 @@ export function ArsenalManager({
     opener.current = event?.currentTarget ?? document.activeElement;
     setSetupOpen(true);
   };
-  useScreenActions('arsenal', [
-    { id: 'setup', icon: 'blueprint', label: 'Quick setup', wide: true, run: openSetup },
-    { id: 'scan', icon: 'upload', label: 'Scan screenshots', wide: true, run: openScanner },
-  ]);
-
   // Ctrl+V anywhere on the page with a screenshot on the clipboard opens the scanner with it.
   useEffect(() => {
     let batch = 0;
@@ -475,14 +470,21 @@ export function ArsenalManager({
             </button>
           )}
           {returning && (
-            <button
-              type="button"
-              className="link-button result-count__setup"
-              aria-expanded={setupOpen}
-              onClick={(event) => (setupOpen ? setSetupOpen(false) : openSetup(event))}
-            >
-              Quick setup
-            </button>
+            <span className="result-count__tools">
+              <button
+                type="button"
+                className="button button--small"
+                aria-expanded={setupOpen}
+                onClick={(event) => (setupOpen ? setSetupOpen(false) : openSetup(event))}
+              >
+                <Icon name="blueprint" size={16} />
+                Quick setup
+              </button>
+              <button type="button" className="button button--small" aria-expanded={scannerOpen} onClick={openScanner}>
+                <Icon name="upload" size={16} />
+                Scan screenshots
+              </button>
+            </span>
           )}
         </p>
       </div>

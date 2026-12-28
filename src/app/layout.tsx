@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
-import { Antonio, Roboto, Roboto_Condensed } from 'next/font/google';
+import { Oswald, Roboto, Roboto_Condensed } from 'next/font/google';
 import { ServiceWorkerManager } from '@/components/ServiceWorkerManager';
-import { ActionDock } from '@/components/shell/ActionDock';
-import { Backdrop } from '@/components/shell/Backdrop';
-import { BottomBar } from '@/components/shell/BottomBar';
 import { OrbiterBar } from '@/components/shell/OrbiterBar';
+import { ScreenKeys } from '@/components/shell/ScreenKeys';
 import { SearchOverlay } from '@/components/shell/SearchOverlay';
 import { THEME_SCRIPT } from '@/components/theme';
 import { COPYRIGHT_YEAR, SITE_URL, shareMetadata } from '@/data/site';
@@ -15,11 +13,11 @@ import './globals.css';
 import './game.css';
 
 // Self-hosted at build time by next/font, so no request leaves for a font service at runtime.
-// The game's own interface lettering is Roboto and Roboto Condensed; its tall thin titles are closest,
-// among open fonts, to Antonio.
+// The game's own interface lettering is Roboto and Roboto Condensed. Its tall titles have no open font; Oswald
+// has their shapes, a little broader on purpose.
 const roboto = Roboto({ subsets: ['latin'], variable: '--font-roboto', display: 'swap' });
 const robotoCondensed = Roboto_Condensed({ subsets: ['latin'], variable: '--font-roboto-condensed', display: 'swap' });
-const antonio = Antonio({ subsets: ['latin'], weight: '400', variable: '--font-antonio', display: 'swap' });
+const oswald = Oswald({ subsets: ['latin'], weight: '400', variable: '--font-oswald', display: 'swap' });
 
 export const metadata: Metadata = {
   // Share cards need absolute URLs; this turns /og-image.png and each page's path into them.
@@ -80,7 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       data-theme="dark"
       // Smooth scrolling is for in-page jumps; this has Next make route changes jump to the top at once.
       data-scroll-behavior="smooth"
-      className={`${roboto.variable} ${robotoCondensed.variable} ${antonio.variable}`}
+      className={`${roboto.variable} ${robotoCondensed.variable} ${oswald.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -91,14 +89,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        <Backdrop />
+        {/* Twice, in step: behind everything, and over what scrolls but only where the bars are (game.css). */}
+        <div className="backdrop" aria-hidden="true" />
+        <div className="backdrop backdrop--front" aria-hidden="true" />
         <OrbiterBar weaponCount={weaponCount} />
         <main id="main" tabIndex={-1}>
           <div className="container">{children}</div>
         </main>
         <StatusStrip />
-        <ActionDock />
-        <BottomBar />
+        <ScreenKeys />
         <SearchOverlay weaponCount={weaponCount} />
         <ServiceWorkerManager />
       </body>

@@ -18,7 +18,7 @@ import { useScreenActions } from './shell/actions';
  * segmented meter, and the last sale with its Undo.
  *
  * Mark sold is one click (or S on the focused tile), with no confirmation, because it can be undone:
- * for ten seconds the panel, or the action bar on a narrow screen, offers Undo (U), which puts back
+ * for ten seconds the panel, or a strip under the tabs on a narrow screen, offers Undo (U), which puts back
  * the weapon's status and copies.
  * Where recipes still need some of the copies held, only the spare ones are sold.
  * Favourites cannot be sold from here. Runs entirely in the browser over the stored arsenal.
@@ -84,22 +84,18 @@ export function SlotSweep() {
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
-  // S sells the focused tile; U undoes the last sale, offered in the action bar while it can be.
+  // S sells the focused tile; U undoes the last sale while it can be.
   useScreenActions('sweep', [
     {
       id: 'sell',
       keyName: 's',
       label: 'Mark the focused weapon sold',
-      keyOnly: true,
       run: () => {
         const button = document.activeElement?.closest('.sweep-card')?.querySelector<HTMLButtonElement>('[data-sell]');
         button?.click();
       },
     },
-    ...(sold
-      ? [{ id: 'undo', keyName: 'u', icon: 'back' as const, label: `Undo: ${sold.name}`, primary: true, run: undo }]
-      : []),
-    { id: 'arsenal', icon: 'slots', label: 'My Arsenal', href: '/arsenal/', wide: true },
+    ...(sold ? [{ id: 'undo', keyName: 'u', label: `Undo: ${sold.name}`, run: undo }] : []),
   ]);
 
   const announcer = (

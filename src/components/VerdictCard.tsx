@@ -12,8 +12,8 @@ import { StatusPicker } from './StatusPicker';
  * panel with a 3 px edge in the verdict's colour, the crest, the engine's headline in capitals
  * (its words and counts unchanged) and the reason. Then each weapon it builds as a Foundry
  * blueprint row: its tile, NEEDS ×2, the reason, the player's status for it, and what one build
- * takes in Foundry slots, and the notes. The chain beyond is the page's family tree. Copy for clan
- * chat and Plan a build live in the action bar.
+ * takes in Foundry slots, and the notes. The chain beyond is the page's family tree. Plan a build and
+ * Copy for clan chat (`actions`) sit under the reason.
  *
  * With `controls`, each row carries the player's status for that weapon, so a Check resolves into
  * Keep or Safe on the card itself (docs/verdict-rules.md, rule 2). PersonalVerdict renders it that
@@ -70,6 +70,7 @@ export function VerdictCard({
   tiles,
   controls = false,
   footnote,
+  actions,
   favourite = false,
 }: {
   verdict: Verdict;
@@ -82,6 +83,8 @@ export function VerdictCard({
   controls?: boolean;
   /** One line under the cards: where the verdict comes from, or how to make it personal. */
   footnote?: React.ReactNode;
+  /** What to do with the verdict: buttons under it. */
+  actions?: React.ReactNode;
   /** The player starred it: say so beside the verdict, which recipes alone decide. */
   favourite?: boolean;
 }) {
@@ -102,6 +105,8 @@ export function VerdictCard({
           <p className="verdict__summary">{e.summary}</p>
         </div>
       </div>
+
+      {actions && <div className="verdict__actions">{actions}</div>}
 
       {/* Where selling is the next move, the reason to think twice sits right under it. */}
       {e.recovery && safe && (

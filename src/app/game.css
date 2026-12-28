@@ -8,7 +8,7 @@
   --font-body: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-body);
   --font-mono: var(--font-roboto-condensed), var(--font-roboto), ui-sans-serif, sans-serif;
-  --font-title: var(--font-antonio), var(--font-roboto-condensed), sans-serif;
+  --font-title: var(--font-oswald), var(--font-roboto-condensed), sans-serif;
 
   --ground: linear-gradient(#110915, #070307);
   /* The flowers on their ground, held back to where the game has them: seen, never competing. */
@@ -65,21 +65,13 @@ html {
 
 .backdrop {
   overflow: clip;
-  background: var(--ground);
+  background: var(--art) center / cover, var(--ground);
   opacity: 1;
 }
 
-/* Wider than the window by more than the mouse can move it. */
-.backdrop__flowers {
-  position: absolute;
-  inset: -2%;
-  background: var(--art) center / cover;
-  transition: translate 300ms ease-out;
-  will-change: translate;
-}
-
 /* The game's pace: 10px a second on a 1600px screen. One tile further up, it starts over unseen. */
-.backdrop__dust {
+.backdrop::after {
+  content: '';
   position: absolute;
   inset: 0 0 -1000px;
   background: var(--dust) center top / 1600px 1000px;
@@ -92,12 +84,6 @@ html {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .backdrop__flowers {
-    translate: none !important;
-  }
-}
-
 :root[data-theme='light'] {
   --art: url('/img/backdrop-light.webp');
   --dust: url('/img/dust-light.svg');
@@ -106,45 +92,19 @@ html {
 /*
  * What sticks must hide the weapons passing beneath it, yet the game's screens show the backdrop right
  * across. So the bars have no ground of their own: the backdrop's front copy covers what is under them.
- * --bars is where the lowest one ends, --foot how high the fade behind the action bar reaches.
+ * --bars is where the lowest one ends.
  */
 .backdrop--front {
-  --bars: 56px;
-  --edge: 46px;
-  --foot: 0px;
+  --edge: var(--tabs);
+  --bars: calc(var(--tabs) + 10px);
   z-index: 4;
-  mask-image: linear-gradient(
-    #000 var(--edge),
-    transparent var(--bars),
-    transparent calc(100% - var(--foot)),
-    #000 calc(100% - var(--foot) * 0.38)
-  );
+  mask-image: linear-gradient(#000 var(--edge), transparent var(--bars));
 }
 
-.orbiter-bar {
-  background: none;
-}
-
-/* Quick setup and the scanner have a sticking header of their own, with its own ground, right below the bar. */
+/* Quick setup and the scanner have a sticking header of their own, with its own ground, right below the band. */
 body:has(:is(.setup, .scanner)) .backdrop--front {
-  --bars: 49px;
+  --bars: var(--tabs);
   --edge: var(--bars);
-}
-
-@media (max-width: 759px) {
-  .backdrop--front {
-    visibility: hidden;
-  }
-}
-
-@media (min-width: 760px) {
-  .action-dock::before {
-    display: none;
-  }
-
-  body:has(.action-dock):not(:has(:is(.setup, .scanner))) .backdrop--front {
-    --foot: 84px;
-  }
 }
 
 @media (min-width: 1180px) and (min-height: 700px) {
@@ -173,48 +133,6 @@ main {
   overflow-x: clip;
 }
 
-/*
- * Five seconds after it was last used, the top bar slides away. Its strip stays, so nothing under it
- * moves, and the mouse (or a tap) there, or the keyboard reaching a control, brings it straight back.
- * On phones it scrolls away with the page instead.
- */
-@media (min-width: 760px) {
-  .orbiter-bar:not(:hover, :has(:focus-visible)) .orbiter-bar__inner,
-  .orbiter-bar:not(:hover, :has(:focus-visible))::before {
-    animation: bar-leaves 400ms var(--ease-out) 5s forwards;
-  }
-
-  /* What is left of it: a short lit line at the window's edge, to find it by. */
-  .orbiter-bar::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: calc(50% - 32px);
-    width: 64px;
-    height: 2px;
-    background: var(--line-lit);
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .orbiter-bar:not(:hover, :has(:focus-visible))::after {
-    animation: bar-mark 400ms 5s forwards;
-  }
-}
-
-@keyframes bar-leaves {
-  to {
-    opacity: 0;
-    translate: 0 -100%;
-  }
-}
-
-@keyframes bar-mark {
-  to {
-    opacity: 0.55;
-  }
-}
-
 /* ---- panels: glass in a hairline frame, square, the backdrop showing through */
 
 .shape {
@@ -239,33 +157,118 @@ a.shape:focus-visible {
   outline-offset: 3px;
 }
 
-/* ---- the top bar: the see-through band of the Profile screen */
+/*
+ * ---- the head of a screen, as the game has it: no bar. The emblem, then the title; search and the player's
+ * figures in thin frames on the right; under them a see-through band of tabs. The page's own title is lifted into the
+ * first row (--row), and the row lets clicks through to it.
+ */
 
 .orbiter-bar {
+  /* Only the tabs stay when the page scrolls. */
+  position: sticky;
+  top: calc(var(--row) * -1);
+  background: none;
   border-bottom: 0;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-}
-
-.orbiter-bar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--band);
   pointer-events: none;
 }
 
-.orbiter-bar__inner {
-  position: relative;
+.orbiter-bar :is(a, button) {
+  pointer-events: auto;
 }
 
-.wordmark__name {
-  font: 400 1.5rem / 1 var(--font-title);
-  letter-spacing: 0.24em;
+:root {
+  --row: 66px;
+  --tabs: 34px;
+  --emblem: 50px;
+  /* Where the content begins: on the widest windows it is centred. */
+  --side: max(var(--gutter), calc((100% - var(--container)) / 2));
+}
+
+.orbiter-bar__inner {
+  gap: 4px;
+  min-height: var(--row);
+}
+
+/* The lit line under the title, from the window's edge. */
+.orbiter-bar::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--row) - 1px);
+  left: 0;
+  width: 62vw;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold) 55%, transparent);
+  opacity: 0.7;
+}
+
+.screen-header::after {
+  display: none;
+}
+
+.orbiter-bar__tools {
+  gap: 4px;
+  margin-left: auto;
+}
+
+.search-trigger,
+.orbiter-bar .icon-button,
+.readout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--border-steel);
+  background: var(--glass);
+  color: var(--text-2);
+}
+
+.search-trigger,
+.orbiter-bar .icon-button {
+  width: 36px;
+  min-width: 0;
+}
+
+/* Home has the big search itself. */
+body:has(.console) .search-trigger {
+  display: none;
+}
+
+
+.readout {
+  gap: 8px;
+  padding: 0 11px;
+  font: 400 1.105rem / 1 var(--font-mono);
+  letter-spacing: 0;
+}
+
+.readout__value {
+  color: var(--text);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* The band runs from edge to edge, with the game's two small breaks where the content begins and ends. */
+.segment-tabs {
+  justify-content: center;
+  gap: 6px;
+  height: var(--tabs);
+  margin: 0;
+  background: linear-gradient(
+    90deg,
+    var(--band) calc(var(--side) - 5px),
+    transparent 0 calc(var(--side) - 1px),
+    var(--band) 0 calc(100% - var(--side) + 1px),
+    transparent 0 calc(100% - var(--side) + 5px),
+    var(--band) 0
+  );
 }
 
 .segment-tab {
-  padding: 0 16px;
+  padding: 0 14px;
   font: 400 1.105rem / 1 var(--font-mono);
   letter-spacing: 0;
 }
@@ -275,40 +278,126 @@ a.shape:focus-visible {
 }
 
 .segment-tab[aria-current='page'] {
-  background: rgba(232, 227, 227, 0.15);
+  background: rgba(232, 227, 227, 0.17);
   box-shadow: inset 0 -3px 0 var(--line-lit);
 }
 
-.readout,
-.search-trigger {
-  min-height: 34px;
-  align-items: center;
-  border: 1px solid var(--border-steel);
-  background: var(--glass);
-  font: 400 1rem / 1 var(--font-mono);
-  letter-spacing: 0;
+/* Below a wide window the title alone goes up beside the squares; the rest of its line stays under the band. */
+.screen-header {
+  position: static;
 }
 
-.readout__value {
-  color: var(--text);
-  font-weight: 400;
+.screen-header__title,
+.dossier__name,
+.dossier__identity .dossier__name {
+  position: absolute;
+  /* Over the backdrop's front copy. */
+  z-index: 5;
+  top: 0;
+  right: calc(var(--side) + 84px);
+  left: calc(var(--side) + var(--emblem));
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  height: var(--row);
+  font: 400 1.97rem / 1 var(--font-title);
+  letter-spacing: 0.15em;
 }
 
-/* ---- the title: tall thin capitals, a path, and a lit rule from the window's edge */
-
-.screen-header__title {
-  font: 400 1.84rem / 1 var(--font-title);
-  letter-spacing: 0.23em;
-}
-
-.screen-header__path {
+.screen-header__path,
+.dossier__name::before {
   color: var(--text-2);
 }
 
-.dossier__name,
-.dossier__identity .dossier__name {
-  font: 400 2.2rem / 1 var(--font-title);
-  letter-spacing: 0.2em;
+.dossier__name::before {
+  content: 'Forgeline/';
+  content: 'Forgeline/' / '';
+}
+
+@media (max-width: 1179px) {
+  .screen-header__path,
+  .dossier__name::before {
+    display: none;
+  }
+
+  .screen-header__context {
+    flex: 1 1 300px;
+    order: 0;
+  }
+}
+
+@media (max-width: 759px) {
+  :root {
+    --row: 60px;
+    --tabs: 44px;
+  }
+
+  .readout {
+    display: none;
+  }
+
+  .segment-tabs {
+    gap: 0;
+  }
+
+  .segment-tab {
+    padding: 0 clamp(6px, 2.6vw, 14px);
+    font-size: clamp(0.95rem, 4.4vw, 1.105rem);
+  }
+}
+
+@media (min-width: 760px) {
+  .screen-header__title,
+  .dossier__name,
+  .dossier__identity .dossier__name {
+    right: calc(var(--side) + 9.4rem + 96px);
+  }
+
+  /* The frame in the corner says it already. */
+  .mastery-figures > :has([role='progressbar']) {
+    display: none;
+  }
+}
+
+.setup__head {
+  top: var(--tabs);
+}
+
+@media (min-width: 1180px) {
+  main:has(.screen-header) {
+    padding-top: 0;
+  }
+
+  /* The whole title line shares the first row: up over the squares' row and the band, and 7px clear of it. */
+  .screen-header {
+    position: relative;
+    z-index: 5;
+    flex-wrap: nowrap;
+    height: calc(var(--row) + var(--tabs) + 7px);
+    margin-top: calc((var(--row) + var(--tabs)) * -1);
+    padding: 0 calc(9.4rem + 112px) calc(var(--tabs) + 7px) var(--emblem);
+  }
+
+  .screen-header__title {
+    position: static;
+    flex: none;
+    height: auto;
+  }
+
+  .screen-header__telemetry {
+    flex: none;
+  }
+
+  .dossier__id .codex-frame {
+    max-height: clamp(400px, 100dvh - 200px, 680px);
+  }
+}
+
+@media (min-width: 1180px) and (min-height: 700px) {
+  body:has(.screen-header):not(:has(:is(.setup, .scanner))) .orbiter-bar,
+  body:not(:has(:is(.setup, .scanner))) .screen-header {
+    top: 0;
+  }
 }
 
 .telemetry-figure__label {
@@ -607,6 +696,18 @@ a.shape:focus-visible {
   pointer-events: none;
 }
 
+/* In a narrower window neither panel sticks. The totals still hold their own lines; the hint is only a row of marks. */
+@media (max-width: 1023px) {
+  .sweep-layout > .inventory-bar {
+    position: relative;
+  }
+
+  .inspect-hint::before,
+  .inspect-hint::after {
+    display: none;
+  }
+}
+
 .inspect.shape:not(.inspect--sheet)::after,
 .inspect-hint::after,
 .sweep-layout > .inventory-bar::after {
@@ -633,8 +734,7 @@ a.shape:focus-visible {
 
 /* ---- buttons: capitals on dark, a line under them */
 
-.button,
-.dock-action {
+.button {
   border-bottom: 2px solid var(--line);
   background: var(--glass);
   color: var(--text-2);
@@ -642,14 +742,9 @@ a.shape:focus-visible {
   letter-spacing: 0;
 }
 
-.button:hover,
-.dock-action:hover {
+.button:hover {
   border-color: var(--line-lit);
   background: rgba(232, 227, 227, 0.12);
-  color: var(--text);
-}
-
-.dock-action--primary {
   color: var(--text);
 }
 
@@ -838,6 +933,25 @@ a.shape:focus-visible {
 
 .demand__builds {
   flex-basis: 100%;
+  font-weight: 400;
+  white-space: normal;
+}
+
+/* Bright enough over the flowers' lines in both themes. */
+.blueprint__plan {
+  color: var(--text);
+}
+
+.verdict__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+/* No line of text may widen its tile. */
+.tile {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .launcher__title,
@@ -1396,7 +1510,7 @@ a.foundry-slot:hover .foundry-slot__name {
   background: radial-gradient(ellipse at 58% 30%, #f7f3ff, #cfc6df 55%, #a89dbb);
 }
 
-/* A short window: the shelves' verdicts stay above the action bar. */
+/* A short window: the shelves' verdicts stay in it. */
 @media (min-width: 1024px) and (max-height: 860px) {
   .mosaic {
     grid-auto-rows: 108px;
@@ -1478,18 +1592,11 @@ a.foundry-slot:hover .foundry-slot__name {
 /* ---- phones: the same look, sized so nothing runs off the side */
 
 @media (max-width: 759px) {
-  .screen-header__title {
-    font-size: 2rem;
-    letter-spacing: 0.12em;
-  }
-
-  .wordmark__name {
+  .screen-header__title,
+  .dossier__name,
+  .dossier__identity .dossier__name {
     font-size: 1.5rem;
-  }
-
-  .dock-action {
-    padding: 0 9px;
-    font-size: 0.75rem;
+    letter-spacing: 0.08em;
   }
 }
 
@@ -1503,7 +1610,9 @@ a.foundry-slot:hover .foundry-slot__name {
     font-size: 0.8125rem;
     text-transform: none;
   }
+}
 
+@media (max-width: 1023px) {
   .launcher__figure {
     font-size: 0.8125rem;
     white-space: normal;
@@ -1529,21 +1638,10 @@ a.foundry-slot:hover .foundry-slot__name {
   }
 }
 
-/* Tablets: the bar's four screens, search and theme on one line. */
 @media (min-width: 760px) and (max-width: 1023px) {
-  .segment-tab {
-    padding: 0 9px;
-    font-size: 1rem;
-  }
-
   .scope-tab {
     padding-inline: 8px;
     font-size: 0.9375rem;
-  }
-
-  .wordmark__name {
-    font-size: 1.5rem;
-    letter-spacing: 0.12em;
   }
 }
 
@@ -1562,13 +1660,14 @@ a.foundry-slot:hover .foundry-slot__name {
 }
 
 @media (max-width: 339px) {
-  .status-picker {
-    flex-wrap: wrap;
+  .screen-header__title,
+  .dossier__name,
+  .dossier__identity .dossier__name {
+    font-size: 1.25rem;
   }
 
-  .dock-action {
-    padding: 0 6px;
-    font-size: 0.6875rem;
+  .status-picker {
+    flex-wrap: wrap;
   }
 
   .scope-tab {
@@ -1582,4 +1681,11 @@ a.foundry-slot:hover .foundry-slot__name {
   .inspect-layout {
     grid-template-columns: minmax(0, 1fr) max(340px, 20rem);
   }
+}
+
+/* Small buttons share the size of the game's plates. */
+.button--small {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
 }

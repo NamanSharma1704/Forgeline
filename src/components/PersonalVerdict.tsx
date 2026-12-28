@@ -7,7 +7,8 @@ import { favouriteIn, toEngineArsenal } from '@/store/arsenal';
 import { useRouter } from 'next/navigation';
 import { useArsenal } from '@/store/useArsenal';
 import { useRecipeGraph } from '@/store/useRecipeGraph';
-import { hasMovedInApp, useScreenActions, type ScreenAction } from './shell/actions';
+import { Icon } from './Icon';
+import { hasMovedInApp, useScreenActions } from './shell/actions';
 import type { TileWeapon } from './parts/ArsenalTile';
 import { TryAgain } from './parts/TryAgain';
 import { useCopyText } from './useCopyText';
@@ -48,29 +49,14 @@ export function PersonalVerdict({
   const verdict = computed?.verdict ?? initialVerdict;
   const explanation = computed?.explanation ?? initialExplanation;
 
-  // The weapon screen's actions (design plan 4.4): copy for clan chat, plan a build, back.
+  // The weapon screen's keys: copy for clan chat, plan a build, back.
   const router = useRouter();
   const { state: copyState, copy } = useCopyText(explanation.copyText);
-  const actions: ScreenAction[] = [
-    {
-      id: 'copy',
-      keyName: 'c',
-      icon: copyState === 'copied' ? 'done' : 'copy',
-      label: copyState === 'copied' ? 'Copied' : 'Copy for clan chat',
-      run: copy,
-    },
-    // The weapon is on screen, so the label needs no name: it stays short enough for a phone.
-    ...(plan ? [{ id: 'plan', keyName: 'p', icon: 'queue' as const, label: 'Plan a build', href: plan.href, primary: true }] : []),
-    {
-      id: 'back',
-      keyName: 'Escape',
-      icon: 'back',
-      label: 'Back',
-      compact: true,
-      run: () => (hasMovedInApp() ? router.back() : router.push('/')),
-    },
-  ];
-  useScreenActions('weapon', actions);
+  useScreenActions('weapon', [
+    { id: 'copy', keyName: 'c', label: 'Copy for clan chat', run: copy },
+    ...(plan ? [{ id: 'plan', keyName: 'p', label: 'Plan a build', run: () => router.push(plan.href) }] : []),
+    { id: 'back', keyName: 'Escape', label: 'Back', run: () => (hasMovedInApp() ? router.back() : router.push('/')) },
+  ]);
 
   let footnote: React.ReactNode;
   if (computed) {
@@ -100,6 +86,20 @@ export function PersonalVerdict({
         tiles={tiles}
         controls={targets.length > 0}
         footnote={footnote}
+        actions={
+          <>
+            {plan && (
+              <Link href={plan.href} className="button button--small" aria-keyshortcuts="P" title={`${plan.label} ( P )`}>
+                <Icon name="queue" size={16} />
+                Plan a build
+              </Link>
+            )}
+            <button type="button" className="button button--small" onClick={copy} aria-keyshortcuts="C" title="Copy for clan chat ( C )">
+              <Icon name={copyState === 'copied' ? 'done' : 'copy'} size={16} />
+              {copyState === 'copied' ? 'Copied' : 'Copy for clan chat'}
+            </button>
+          </>
+        }
         favourite={ready && favouriteIn(arsenal, slug)}
       />
       <span className="sr-only" role="status" aria-live="polite">

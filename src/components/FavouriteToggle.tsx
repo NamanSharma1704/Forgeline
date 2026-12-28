@@ -31,7 +31,7 @@ export function FavouriteToggle({
   useScreenActions(
     `favourite-${slug}`,
     shortcut && held
-      ? [{ id: 'favourite', keyName: 'f', label: on ? 'Unmark favourite' : 'Mark as favourite', keyOnly: true, run: () => arsenalActions.setFavourite(slug, !on) }]
+      ? [{ id: 'favourite', keyName: 'f', label: on ? 'Unmark favourite' : 'Mark as favourite', run: () => arsenalActions.setFavourite(slug, !on) }]
       : []
   );
   if (!held) return null;
