@@ -514,15 +514,16 @@ body:has(.console) .search-trigger {
   padding: 0 36px 0 10px;
 }
 
-/* ---- the tile: barely there, the art filling it, its name over the foot */
+/* ---- the tile: barely there, the whole weapon in it, its name under the weapon */
 
 .tile {
   border: 1px solid var(--border-hairline);
   background: var(--glass);
 }
 
+/* Some pictures reach the edge of their file: this keeps every one inside the tile and clear of its name. */
 .tile__art .weapon-art {
-  transform: translateY(-5%) scale(0.96);
+  transform: translateY(-7%) scale(0.84);
 }
 
 .tile__plate {
@@ -1467,42 +1468,46 @@ a.foundry-slot:hover .foundry-slot__name {
   color: inherit;
 }
 
+/* The whole weapon, between the tile's top and its name bar. */
 .launcher .weapon-art,
 .launcher:first-child .weapon-art,
 .launcher:last-child .weapon-art {
-  top: calc(50% - 16px);
-  right: 50%;
-  height: 150%;
-  transform: translate(50%, -50%);
+  inset: 10px 0 auto;
+  width: 100%;
+  height: calc(100% - 1.2rem - 34px);
+  aspect-ratio: auto;
+  transform: none;
   mask-image: none;
   filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.5));
 }
 
+/* Here the name bar may take two lines. */
+@media (max-width: 759px) {
+  .launcher .weapon-art,
+  .launcher:first-child .weapon-art,
+  .launcher:last-child .weapon-art {
+    height: calc(100% - 2.1rem - 34px);
+  }
+}
+
 .mosaic {
+  grid-auto-rows: minmax(150px, auto);
   gap: 8px;
 }
 
 @media (min-width: 1024px) {
   .mosaic {
-    grid-auto-rows: 138px;
+    grid-auto-rows: 150px;
   }
 
   .launcher:first-child {
     align-content: end;
   }
-
-  .launcher:first-child .weapon-art {
-    height: 118%;
-  }
-
-  .launcher:last-child .weapon-art {
-    height: 230%;
-  }
 }
 
 @media (min-width: 1440px) {
   .mosaic {
-    grid-auto-rows: 172px;
+    grid-auto-rows: 180px;
   }
 }
 
@@ -1513,7 +1518,7 @@ a.foundry-slot:hover .foundry-slot__name {
 /* A short window: the shelves' verdicts stay in it. */
 @media (min-width: 1024px) and (max-height: 860px) {
   .mosaic {
-    grid-auto-rows: 108px;
+    grid-auto-rows: 132px;
   }
 
   .shelves {
@@ -1647,6 +1652,18 @@ a.foundry-slot:hover .foundry-slot__name {
 
 /* The smallest phones: four statuses still share one line. */
 @media (max-width: 379px) {
+  .tile-grid,
+  .sweep-grid,
+  .tile-row,
+  .starters,
+  .setup__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .result-count__tools .icon {
+    display: none;
+  }
+
   .status-picker--small .status-picker__option {
     padding: 0 3px;
   }
