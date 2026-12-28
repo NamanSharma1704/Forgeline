@@ -6,12 +6,14 @@ import {
   ARSENAL_STORAGE_KEY,
   EMPTY_ARSENAL,
   parseArsenal,
+  qtyIn,
   serialise,
   setFavourite,
   setQty,
   setStatus,
   setStatuses,
   type StoredArsenal,
+  type StoredEntry,
 } from './arsenal';
 
 /**
@@ -66,8 +68,29 @@ function commit(next: StoredArsenal) {
 
 const now = () => new Date().toISOString();
 
+/**
+ * Sold and Not owned drop a weapon's copies and star. Held again within a minute, that was a slip, or
+ * a tap round quick setup, so they come back; later, it is a new copy and starts from one.
+ */
+const SLIP_MS = 60_000;
+const dropped = new Map<string, { readonly entry: StoredEntry; readonly at: number }>();
+
 export const arsenalActions = {
-  setStatus: (slug: string, status: OwnershipStatus) => commit(setStatus(snapshot(), slug, status, now())),
+  setStatus: (slug: string, status: OwnershipStatus) => {
+    const before = snapshot().entries[slug];
+    let next = setStatus(snapshot(), slug, status, now());
+    if (qtyIn(next, slug) === 0) {
+      if (before?.qty || before?.favourite) dropped.set(slug, { entry: before, at: Date.now() });
+    } else {
+      const slip = dropped.get(slug);
+      dropped.delete(slug);
+      if (slip && Date.now() - slip.at < SLIP_MS) {
+        next = setQty(next, slug, slip.entry.qty ?? 1, now());
+        next = setFavourite(next, slug, slip.entry.favourite === true, now());
+      }
+    }
+    commit(next);
+  },
   setStatuses: (changes: Readonly<Record<string, OwnershipStatus>>) =>
     commit(setStatuses(snapshot(), changes, now())),
   setQty: (slug: string, qty: number) => commit(setQty(snapshot(), slug, qty, now())),

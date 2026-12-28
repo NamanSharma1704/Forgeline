@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ScreenHeader } from '@/components/shell/ScreenHeader';
 import { COPYRIGHT_YEAR, shareMetadata } from '@/data/site';
 import { weaponIndex } from '@/data/weapons';
+import { day } from '@/format/date';
 
 const title = 'About the data';
 const description =
@@ -38,7 +39,7 @@ export default function AboutPage() {
       </p>
       <p>
         It runs once a month. This build is from{' '}
-        <time dateTime={weaponIndex.generatedAt}>{weaponIndex.generatedAt.slice(0, 10)}</time> and
+        <time dateTime={weaponIndex.generatedAt}>{day(weaponIndex.generatedAt)}</time> and
         covers {weaponIndex.counts.weapons} weapons, of which {weaponIndex.counts.ingredients} are
         ingredients in another recipe. The newest weapon in this data arrived in{' '}
         {weaponIndex.newestWeaponUpdate}.

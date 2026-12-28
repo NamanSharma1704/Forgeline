@@ -18,6 +18,7 @@ import { useScreenActions } from './shell/actions';
  *
  * Mark sold is one click (or S on the focused tile), with no confirmation, because it can be undone:
  * for ten seconds the action bar offers Undo (U), which puts back the weapon's status and copies.
+ * Where recipes still need some of the copies held, only the spare ones are sold.
  * Favourites cannot be sold from here. Runs entirely in the browser over the stored arsenal.
  */
 
@@ -45,16 +46,17 @@ export function SlotSweep() {
   const list = useRef<HTMLDivElement>(null);
 
   const sell = useCallback(
-    (slug: string, name: string) => {
+    (slug: string, name: string, keep: number) => {
       const before = statusIn(arsenal, slug);
       if (before !== 'owned' && before !== 'mastered') return;
       const qty = qtyIn(arsenal, slug);
       // Focus moves to the next sellable tile, since this one leaves the grid.
       const buttons = [...(list.current?.querySelectorAll<HTMLButtonElement>('[data-sell]') ?? [])];
       const next = buttons[buttons.findIndex((button) => button.dataset.sell === slug) + 1];
-      arsenalActions.setStatus(slug, 'sold');
+      if (keep > 0) arsenalActions.setQty(slug, keep);
+      else arsenalActions.setStatus(slug, 'sold');
       setSold({ slug, name, status: before, qty });
-      setSaid(`Marked ${name} sold. Undo with U.`);
+      setSaid(`Marked ${keep > 0 ? `${qty - keep} ` : ''}${name} sold. Undo with U.`);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setSold(null), UNDO_FOR);
       requestAnimationFrame(() => (next ?? list.current?.querySelector<HTMLElement>('h2'))?.focus());
@@ -68,6 +70,8 @@ export function SlotSweep() {
     if (sold.qty > 1) arsenalActions.setQty(sold.slug, sold.qty);
     setSaid(`${sold.name} is back.`);
     setSold(null);
+    // The Undo button goes with the sale, so focus follows the weapon back.
+    requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`[data-sell="${sold.slug}"]`)?.focus());
     if (timer.current) clearTimeout(timer.current);
   }, [sold]);
 
@@ -133,6 +137,9 @@ export function SlotSweep() {
 
   const card = (item: SweepItem, kind: 'safe' | 'keep' | 'favourite') => {
     const weapon = tile(item.slug);
+    const held = qtyIn(arsenal, item.slug);
+    // Copies recipes still need: above zero only when the player holds more than that.
+    const keep = item.verdict.kind === 'safe' ? item.verdict.keep : 0;
     return (
       <li key={item.slug} className="sweep-card" data-tone={kind}>
         <ArsenalTile
@@ -140,7 +147,7 @@ export function SlotSweep() {
           href={`/w/${item.slug}/`}
           status={item.status}
           favourite={kind === 'favourite'}
-          count={qtyIn(arsenal, item.slug)}
+          count={held}
         />
         <p className="sweep-card__reason">{item.reason}</p>
         {kind === 'safe' && (
@@ -149,10 +156,10 @@ export function SlotSweep() {
             className="sweep-card__sell"
             data-sell={item.slug}
             aria-keyshortcuts="S"
-            onClick={() => sell(item.slug, weapon.name)}
+            onClick={() => sell(item.slug, weapon.name, keep)}
           >
             <Icon name="sell" size={16} />
-            Mark sold
+            {keep > 0 ? `Mark ${held - keep} sold` : 'Mark sold'}
             <span className="sr-only">: {weapon.name}</span>
             <kbd className="keycap" aria-hidden="true">
               S

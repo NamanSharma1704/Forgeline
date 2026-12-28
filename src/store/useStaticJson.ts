@@ -22,18 +22,19 @@ function load<T>(url: string): Promise<T> {
   return pending;
 }
 
-export function useStaticJson<T>(url: string, enabled = true): T | null {
+export function useStaticJson<T>(url: string, enabled = true): { data: T | null; failed: boolean } {
   const [data, setData] = useState<T | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!enabled) return;
     let live = true;
     load<T>(url).then(
       (value) => live && setData(value),
-      () => undefined
+      () => live && setFailed(true)
     );
     return () => {
       live = false;
     };
   }, [url, enabled]);
-  return data;
+  return { data, failed };
 }

@@ -145,7 +145,9 @@ export function VerdictCard({
                   <LiveTile weapon={target} size="small" href={`/w/${target.slug}/`} />
                   <div className="blueprint__body">
                     <p className="blueprint__head">
-                      <span className="blueprint__name">{target.name}</span>
+                      <span className="blueprint__name" translate="no">
+                        {target.name}
+                      </span>
                       <span className="blueprint__needs">
                         Needs <strong>×{copies}</strong>
                         <span className="sr-only"> per build</span>

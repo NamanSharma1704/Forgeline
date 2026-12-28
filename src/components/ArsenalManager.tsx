@@ -17,7 +17,9 @@ import {
   tally,
   type ParsedArsenal,
 } from '@/store/arsenal';
+import { oneOf } from '@/store/url';
 import { arsenalActions, useArsenal } from '@/store/useArsenal';
+import { useUrlParams } from '@/store/useUrlParams';
 import { FavouriteToggle } from './FavouriteToggle';
 import { FilterSearch, FilterSelect, SlotTabs } from './Filters';
 import { useScreenActions } from './shell/actions';
@@ -27,12 +29,13 @@ import { StatusPicker } from './StatusPicker';
 import type { TileWeapon } from './parts/ArsenalTile';
 import { TileGrid } from './parts/TileGrid';
 import { QuickSetup } from './QuickSetup';
-import { Telemetry } from './shell/ScreenHeader';
+import { ScreenHeader, Telemetry } from './shell/ScreenHeader';
 import { WeaponArt, type ArtWeapon } from './WeaponArt';
 
 /**
  * My Arsenal (spec 5.4). Opens on the 87 recipe weapons, the ones that decide every Keep or Safe
- * (docs/spec-review.md gap 7); all 621 are one filter away.
+ * (docs/spec-review.md gap 7); all 621 are one filter away. The filters and view live in the address, so
+ * Back and a shared link keep them.
  */
 
 // The screenshot scanner (build plan 12.9) loads only when opened, and its OCR engine only when a
@@ -108,8 +111,8 @@ function Starters({ rows }: { rows: readonly ArsenalRow[] }) {
                   : status === 'owned' && arsenalActions.setStatus(row.slug, 'notOwned')
               }
             >
-              <WeaponArt weapon={row} size="medium" />
-              <span className="starter__name">{row.name}</span>
+              <WeaponArt weapon={row} size="medium" decorative />
+              <span className="starter__name" translate="no">{row.name}</span>
               <span className="starter__state">{picked ? STATUS_LABEL[status] : 'Tap to mark owned'}</span>
             </button>
           </li>
@@ -136,13 +139,15 @@ export function ArsenalManager({
 }) {
   const id = useId();
   const { ready, arsenal } = useArsenal();
-  const [scope, setScope] = useState<Scope>('recipe');
-  const [slot, setSlot] = useState<Slot | 'all'>('all');
-  const [variant, setVariant] = useState<Variant | 'all'>('all');
-  const [status, setStatus] = useState<OwnershipStatus | 'any'>('any');
-  const [text, setText] = useState('');
+  const { params, setParams, follow } = useUrlParams();
+  const scope = oneOf<Scope>(params.get('show'), ['ingredients', 'all'], 'recipe');
+  const slot = oneOf<Slot | 'all'>(params.get('slot'), SLOT_ORDER, 'all');
+  const variant = oneOf<Variant | 'all'>(params.get('variant'), VARIANT_ORDER, 'all');
+  const status = oneOf<OwnershipStatus | 'any'>(params.get('status'), STATUSES, 'any');
+  const text = params.get('q') ?? '';
   // Grid first: the pictures are how players recognise their weapons at a glance.
-  const [view, setView] = useState<'list' | 'grid'>('grid');
+  const view = oneOf<'list' | 'grid'>(params.get('view'), ['list'], 'grid');
+  const setView = (next: 'list' | 'grid') => setParams({ view: next === 'grid' ? null : next });
   // G and L switch the view (design plan 4.4); the switch itself shows the keys.
   useScreenActions('arsenal-view', [
     { id: 'grid', keyName: 'g', label: 'Grid view', keyOnly: true, run: () => setView('grid') },
@@ -153,6 +158,25 @@ export function ArsenalManager({
   const fileInput = useRef<HTMLInputElement>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [pasted, setPasted] = useState<{ id: number; files: File[] } | null>(null);
+  const loadButton = useRef<HTMLButtonElement>(null);
+  const clearButton = useRef<HTMLButtonElement>(null);
+
+  // Closing the scanner or quick setup puts focus back on the button that opened it, or on the setup
+  // panel where that button has gone.
+  const opener = useRef<Element | null>(null);
+  useEffect(() => {
+    if (!opener.current || document.activeElement !== document.body) return;
+    const target = opener.current.isConnected ? opener.current : setupPanel.current?.querySelector('summary');
+    if (target instanceof HTMLElement) target.focus();
+  }, [setupOpen, scannerOpen]);
+  const openScanner = (event: React.MouseEvent<HTMLElement>) => {
+    opener.current = event.currentTarget;
+    setScannerOpen(true);
+  };
+  const openSetup = (event: React.MouseEvent<HTMLElement>) => {
+    opener.current = event.currentTarget;
+    setSetupOpen(true);
+  };
 
   // Ctrl+V anywhere on the page with a screenshot on the clipboard opens the scanner with it.
   useEffect(() => {
@@ -162,6 +186,7 @@ export function ArsenalManager({
       const files = pastedImages(event);
       if (files.length === 0) return;
       event.preventDefault();
+      opener.current = document.activeElement;
       setScannerOpen(true);
       setPasted({ id: ++batch, files });
     };
@@ -181,6 +206,7 @@ export function ArsenalManager({
   );
 
   const totals = tally(arsenal);
+  const nothingSaved = !ready || totals.recorded === 0;
   const recipeMarked = rows.filter((row) => row.role !== 'none' && arsenal.entries[row.slug]).length;
   const masteredShare = rows.length ? totals.masteryDone / rows.length : 0;
 
@@ -245,6 +271,11 @@ export function ArsenalManager({
   const catalogue = useMemo(() => rows.map(toTile), [rows]);
   const visibleTiles = useMemo(() => visible.map(toTile), [visible]);
 
+  // Setup comes first while nothing is marked. A player who has marked weapons came for those, so it
+  // waits at the foot. Decided once a visit, or marking the first starter would move the panel.
+  const [returning, setReturning] = useState<boolean | null>(null);
+  if (ready && returning === null) setReturning(recipeMarked > 0);
+
   // Orbiter setup opens by itself only while nothing is marked; after that it is the player's to open.
   const setupPanel = useRef<HTMLDetailsElement>(null);
   const setupDecided = useRef(false);
@@ -254,59 +285,90 @@ export function ArsenalManager({
     setupDecided.current = true;
   }, [ready, recipeMarked, setupOpen]);
   const filtered = slot !== 'all' || variant !== 'all' || status !== 'any' || text.trim() !== '';
-  const clearFilters = () => {
-    setSlot('all');
-    setVariant('all');
-    setStatus('any');
-    setText('');
-  };
+  const clearFilters = () => setParams({ slot: null, variant: null, status: null, q: null });
+
+  const setup = ready && (
+    <details ref={setupPanel} className="setup-panel shape shape--frame">
+      <summary className="setup-panel__summary">
+        <Icon name="blueprint" size={20} />
+        <span className="setup-panel__title">Orbiter setup</span>
+        <span className="setup-panel__state">
+          {recipeMarked === 0 ? 'Start here' : `${recipeMarked} of ${scopeCount.recipe} marked`}
+        </span>
+        <Icon name="arrow-down" size={16} className="setup-panel__chevron" />
+      </summary>
+      <div className="setup-panel__body">
+        <div className="setup-panel__part">
+          <h2 className="setup-panel__heading">Quick setup, about two minutes</h2>
+          <p className="muted">
+            Mark the {scopeCount.recipe} weapons that decide every verdict, one mastery-rank group at
+            a time. A tap changes a weapon, and a whole group can be marked mastered at once.
+          </p>
+          <button type="button" className="button" onClick={openSetup}>
+            Start quick setup
+          </button>
+        </div>
+        <div className="setup-panel__part">
+          <h2 className="setup-panel__heading">Have screenshots?</h2>
+          <p className="muted">
+            Paste screenshots of your Inventory or Profile here with Ctrl+V. Forgeline reads the
+            weapon names in this browser, and you check them before anything is saved.
+          </p>
+          <button type="button" className="button button--quiet" onClick={openScanner}>
+            Scan screenshots
+          </button>
+        </div>
+        {starters.length > 0 && (
+          <div className="setup-panel__part">
+            <h2 className="setup-panel__heading">Starting out?</h2>
+            <p className="muted">Tap the starter weapons you picked to mark them Owned.</p>
+            <Starters rows={starters} />
+          </div>
+        )}
+      </div>
+    </details>
+  );
 
   return (
     <>
-      <section className="mastery-header" aria-label="Progress">
-        <div className="mastery-header__figures">
-          <Telemetry
-            label="Mastered"
-            value={
-              <>
-                {ready ? totals.masteryDone : '…'}
-                <small>/{rows.length}</small>
-              </>
-            }
-          />
-          <Telemetry label="Owned" value={ready ? totals.owned : '…'} />
-          <Telemetry
-            label="Recipe weapons marked"
-            value={
-              <>
-                {ready ? recipeMarked : '…'}
-                <small>/{scopeCount.recipe}</small>
-              </>
-            }
-          />
-        </div>
-        <div
-          className="progress"
-          role="progressbar"
-          aria-label="Weapons mastered"
-          aria-valuemin={0}
-          aria-valuemax={rows.length}
-          aria-valuenow={ready ? totals.masteryDone : 0}
-        >
-          <span className="progress__fill" style={{ width: `${ready ? masteredShare * 100 : 0}%` }} />
-        </div>
-        <p className="mastery-header__note">
-          The recipe weapons decide every Keep or Safe verdict on the site.
-          {ready && recipeMarked > 0 && !setupOpen && (
-            <>
-              {' '}
-              <button type="button" className="link-button" onClick={() => setSetupOpen(true)}>
-                Go through them again
-              </button>
-            </>
-          )}
-        </p>
-      </section>
+      {follow}
+      <ScreenHeader
+        title="My Arsenal"
+        context="Saved in this browser. Every verdict on the site follows it."
+        telemetry={
+          <div className="mastery-figures">
+            <Telemetry
+              label="Mastered"
+              value={
+                <>
+                  {ready ? totals.masteryDone : '…'}
+                  <small>/{rows.length}</small>
+                </>
+              }
+            />
+            <Telemetry label="Owned" value={ready ? totals.owned : '…'} />
+            <Telemetry
+              label="Recipe weapons"
+              value={
+                <>
+                  {ready ? recipeMarked : '…'}
+                  <small>/{scopeCount.recipe}</small>
+                </>
+              }
+            />
+          </div>
+        }
+      />
+      <div
+        className="progress"
+        role="progressbar"
+        aria-label="Weapons mastered"
+        aria-valuemin={0}
+        aria-valuemax={rows.length}
+        aria-valuenow={ready ? totals.masteryDone : 0}
+      >
+        <span className="progress__fill" style={{ transform: `scaleX(${ready ? masteredShare : 0})` }} />
+      </div>
 
       {scannerOpen && (
         <InventoryScanner
@@ -320,51 +382,7 @@ export function ArsenalManager({
         />
       )}
 
-      {setupOpen ? (
-        <QuickSetup rows={recipeRows} onClose={() => setSetupOpen(false)} />
-      ) : (
-        ready && (
-          <details ref={setupPanel} className="setup-panel shape shape--frame">
-            <summary className="setup-panel__summary">
-              <Icon name="blueprint" size={20} />
-              <span className="setup-panel__title">Orbiter setup</span>
-              <span className="setup-panel__state">
-                {recipeMarked === 0 ? 'Start here' : `${recipeMarked} of ${scopeCount.recipe} marked`}
-              </span>
-              <Icon name="arrow-down" size={16} className="setup-panel__chevron" />
-            </summary>
-            <div className="setup-panel__body">
-              <div className="setup-panel__part">
-                <h2 className="setup-panel__heading">Quick setup, about two minutes</h2>
-                <p className="muted">
-                  Mark the {scopeCount.recipe} weapons that decide every verdict, one mastery-rank group at
-                  a time. A tap changes a weapon, and a whole group can be marked mastered at once.
-                </p>
-                <button type="button" className="button" onClick={() => setSetupOpen(true)}>
-                  Start quick setup
-                </button>
-              </div>
-              <div className="setup-panel__part">
-                <h2 className="setup-panel__heading">Have screenshots?</h2>
-                <p className="muted">
-                  Paste screenshots of your Inventory or Profile here with Ctrl+V. Forgeline reads the
-                  weapon names in this browser, and you check them before anything is saved.
-                </p>
-                <button type="button" className="button button--quiet" onClick={() => setScannerOpen(true)}>
-                  Scan screenshots
-                </button>
-              </div>
-              {starters.length > 0 && (
-                <div className="setup-panel__part">
-                  <h2 className="setup-panel__heading">Starting out?</h2>
-                  <p className="muted">Tap the starter weapons you picked to mark them Owned.</p>
-                  <Starters rows={starters} />
-                </div>
-              )}
-            </div>
-          </details>
-        )
-      )}
+      {setupOpen ? <QuickSetup rows={recipeRows} onClose={() => setSetupOpen(false)} /> : !returning && setup}
 
       <div className="arsenal-filters">
         <div className="scope-tabs" role="group" aria-label="Which weapons">
@@ -374,7 +392,7 @@ export function ArsenalManager({
               type="button"
               className="scope-tab"
               aria-pressed={scope === candidate}
-              onClick={() => setScope(candidate)}
+              onClick={() => setParams({ show: candidate === 'recipe' ? null : candidate })}
             >
               {SCOPE_LABEL[candidate]}
               <span className="scope-tab__count">{scopeCount[candidate]}</span>
@@ -383,14 +401,22 @@ export function ArsenalManager({
         </div>
 
         <div className="filter-bar">
-          <FilterSearch id={`${id}-text`} label="Filter by name" value={text} placeholder="Filter by name" onChange={setText} />
-          <SlotTabs slots={slots} value={slot} onChange={setSlot} />
+          <FilterSearch
+            id={`${id}-text`}
+            name="q"
+            label="Filter by name"
+            value={text}
+            placeholder="Name, like Bolto…"
+            onChange={(q) => setParams({ q })}
+          />
+          <SlotTabs slots={slots} value={slot} onChange={(next) => setParams({ slot: next === 'all' ? null : next })} />
           <FilterSelect
             id={`${id}-variant`}
+            name="variant"
             label="Variant"
             value={variant}
             active={variant !== 'all'}
-            onChange={(value) => setVariant(value as Variant | 'all')}
+            onChange={(value) => setParams({ variant: value === 'all' ? null : value })}
           >
             <option value="all">Any variant</option>
             {variants.map((candidate) => (
@@ -401,10 +427,11 @@ export function ArsenalManager({
           </FilterSelect>
           <FilterSelect
             id={`${id}-status`}
+            name="status"
             label="Status"
             value={status}
             active={status !== 'any'}
-            onChange={(value) => setStatus(value as OwnershipStatus | 'any')}
+            onChange={(value) => setParams({ status: value === 'any' ? null : value })}
           >
             <option value="any">Any status</option>
             {STATUSES.map((candidate) => (
@@ -435,6 +462,16 @@ export function ArsenalManager({
             Clear filters
           </button>
         )}
+        {returning && (
+          <button
+            type="button"
+            className="link-button result-count__setup"
+            aria-expanded={setupOpen}
+            onClick={(event) => (setupOpen ? setSetupOpen(false) : openSetup(event))}
+          >
+            Quick setup
+          </button>
+        )}
       </p>
 
       {visible.length === 0 ? (
@@ -449,9 +486,11 @@ export function ArsenalManager({
           {visible.map((row) => (
             <li key={row.slug} className="arsenal-row">
               <Link href={`/w/${row.slug}/`} className="arsenal-row__weapon">
-                <WeaponArt weapon={row} />
+                <WeaponArt weapon={row} decorative />
                 <span>
-                  <span className="arsenal-row__name">{row.name}</span>
+                  <span className="arsenal-row__name" translate="no">
+                    {row.name}
+                  </span>
                   <span className="arsenal-row__meta">
                     {SLOT_LABEL[row.slot]}
                     {isIngredient(row) && <span className="arsenal-row__role"> · ingredient</span>}
@@ -470,6 +509,8 @@ export function ArsenalManager({
         <TileGrid weapons={visibleTiles} catalogue={catalogue} label="Weapons" />
       )}
 
+      {returning && !setupOpen && setup}
+
       <section className="utility-bar" aria-labelledby={`${id}-files`}>
         <div className="utility-bar__text">
           <h2 id={`${id}-files`} className="utility-bar__title">
@@ -480,15 +521,15 @@ export function ArsenalManager({
           </p>
         </div>
         <div className="files__actions">
-          <button type="button" className="button button--small" onClick={download} disabled={!ready || totals.recorded === 0}>
+          <button type="button" className="button button--small" onClick={download} disabled={nothingSaved}>
             <Icon name="download" size={18} />
             Save to a file
           </button>
-          <button type="button" className="button button--small" onClick={() => fileInput.current?.click()}>
+          <button ref={loadButton} type="button" className="button button--small" onClick={() => fileInput.current?.click()}>
             <Icon name="upload" size={18} />
             Load a file
           </button>
-          <button type="button" className="button button--small" onClick={() => setScannerOpen(true)}>
+          <button type="button" className="button button--small" onClick={openScanner}>
             <Icon name="grid" size={18} />
             Scan screenshots
           </button>
@@ -502,10 +543,12 @@ export function ArsenalManager({
             onChange={(event) => readFile(event.target.files?.[0])}
           />
           <button
+            ref={clearButton}
             type="button"
             className="button button--small button--quiet"
-            onClick={() => setFile({ kind: 'confirm-clear' })}
-            disabled={!ready || totals.recorded === 0}
+            onClick={() => !nothingSaved && setFile({ kind: 'confirm-clear' })}
+            // Not `disabled`: focus comes back here once everything is cleared.
+            aria-disabled={nothingSaved}
           >
             Clear everything
           </button>
@@ -532,11 +575,19 @@ export function ArsenalManager({
                       tone: 'ok',
                       text: `Loaded ${Object.keys(file.parsed.arsenal.entries).length} weapons.`,
                     });
+                    loadButton.current?.focus();
                   }}
                 >
                   Replace my arsenal
                 </button>
-                <button type="button" className="button button--quiet" onClick={() => setFile({ kind: 'idle' })}>
+                <button
+                  type="button"
+                  className="button button--quiet"
+                  onClick={() => {
+                    setFile({ kind: 'idle' });
+                    loadButton.current?.focus();
+                  }}
+                >
                   Cancel
                 </button>
               </div>
@@ -555,11 +606,19 @@ export function ArsenalManager({
                   onClick={() => {
                     arsenalActions.clear();
                     setFile({ kind: 'message', tone: 'ok', text: 'Arsenal cleared.' });
+                    clearButton.current?.focus();
                   }}
                 >
                   Clear everything
                 </button>
-                <button type="button" className="button button--quiet" onClick={() => setFile({ kind: 'idle' })}>
+                <button
+                  type="button"
+                  className="button button--quiet"
+                  onClick={() => {
+                    setFile({ kind: 'idle' });
+                    clearButton.current?.focus();
+                  }}
+                >
                   Cancel
                 </button>
               </div>

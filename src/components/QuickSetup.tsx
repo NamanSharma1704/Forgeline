@@ -20,6 +20,7 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
   const [step, setStep] = useState(0);
   const [undo, setUndo] = useState<{ step: number; previous: Record<string, OwnershipStatus> } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const bulkButton = useRef<HTMLButtonElement>(null);
 
   // Each step, and the end, starts with its heading, so keyboard and screen reader users land there.
   useEffect(() => {
@@ -59,6 +60,7 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
   const current = steps[step]!;
   const slugs = current.rows.map((row) => row.slug);
   const bulk = allMastered(slugs, status);
+  const bulkDone = !ready || Object.keys(bulk).length === 0;
   const undoHere = undo && undo.step === step ? undo : null;
 
   return (
@@ -79,7 +81,7 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
         aria-valuemax={steps.length}
         aria-valuenow={step}
       >
-        <span className="progress__fill" style={{ width: `${(step / steps.length) * 100}%` }} />
+        <span className="progress__fill" style={{ transform: `scaleX(${step / steps.length})` }} />
       </div>
 
       <p className="setup__help">
@@ -89,10 +91,13 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
 
       <div className="setup__bulk">
         <button
+          ref={bulkButton}
           type="button"
           className="button button--small button--quiet"
-          disabled={!ready || Object.keys(bulk).length === 0}
+          // Not `disabled`: that would drop keyboard focus as soon as it is pressed.
+          aria-disabled={bulkDone}
           onClick={() => {
+            if (bulkDone) return;
             setUndo({ step, previous: Object.fromEntries(Object.keys(bulk).map((slug) => [slug, status(slug)])) });
             arsenalActions.setStatuses(bulk);
           }}
@@ -106,6 +111,7 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
             onClick={() => {
               arsenalActions.setStatuses(undoHere.previous);
               setUndo(null);
+              bulkButton.current?.focus();
             }}
           >
             Undo
@@ -130,8 +136,8 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
                   setUndo(null);
                 }}
               >
-                <WeaponArt weapon={row} size="medium" />
-                <span className="setup-tile__name">{row.name}</span>
+                <WeaponArt weapon={row} size="medium" decorative />
+                <span className="setup-tile__name" translate="no">{row.name}</span>
                 <span className="setup-tile__meta">MR {row.masteryReq}</span>
                 <span className="setup-tile__status">{STATUS_LABEL[now]}</span>
               </button>

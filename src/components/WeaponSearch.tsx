@@ -106,17 +106,23 @@ export function WeaponSearch({
     else router.push(`/w/${entry.s}/`);
   };
 
+  const move = (step: 1 | -1) => {
+    setOpen(true);
+    if (!results.length) return;
+    const next = (Math.min(active, results.length - 1) + step + results.length) % results.length;
+    setActive(next);
+    document.getElementById(optionId(next))?.scrollIntoView({ block: 'nearest' });
+  };
+
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
-        setOpen(true);
-        setActive((i) => (results.length ? (i + 1) % results.length : 0));
+        move(1);
         break;
       case 'ArrowUp':
         event.preventDefault();
-        setOpen(true);
-        setActive((i) => (results.length ? (i - 1 + results.length) % results.length : 0));
+        move(-1);
         break;
       case 'Enter':
         if (activeEntry) {
@@ -143,14 +149,11 @@ export function WeaponSearch({
   const showPanel = open && trimmed.length > 0;
   const optionId = (index: number) => `${id}-option-${index}`;
 
+  const loadError = 'Couldn’t load the weapon list. Check your connection, then type again to retry.';
   let panel: React.ReactNode = null;
   if (showPanel) {
     if (status === 'error') {
-      panel = (
-        <p className="search__status">
-          Couldn&apos;t load the weapon list. Check your connection, then type again to retry.
-        </p>
-      );
+      panel = <p className="search__status">{loadError}</p>;
     } else if (!searcher) {
       panel = <p className="search__status">Loading weapons…</p>;
     } else if (results.length === 0) {
@@ -163,37 +166,48 @@ export function WeaponSearch({
       panel = (
         <ul className="search__list" role="listbox" id={listId} aria-label="Weapons">
           {results.map((entry, index) => (
-            <li
-              key={entry.s}
-              id={optionId(index)}
-              role="option"
-              aria-selected={entry === activeEntry}
-              className="search__option"
-              // Keep focus in the input so the list does not close before the click lands.
-              onMouseDown={(event) => event.preventDefault()}
-              onMouseEnter={() => setActive(index)}
-              onClick={() => go(entry)}
-            >
-              <WeaponArt
-                weapon={{
-                  name: entry.n,
-                  slot: entry.t,
-                  thumb: `img/thumb/${entry.s}.webp`,
-                  image: `img/${entry.s}.webp`,
+            <li key={entry.s} role="none">
+              {/* A link, so Ctrl+click and middle-click open the weapon in a new tab. */}
+              <a
+                href={`/w/${entry.s}/`}
+                id={optionId(index)}
+                role="option"
+                aria-selected={entry === activeEntry}
+                tabIndex={-1}
+                className="search__option"
+                // Keep focus in the input so the list does not close before the click lands.
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setActive(index)}
+                onClick={(event) => {
+                  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                  event.preventDefault();
+                  go(entry);
                 }}
-              />
-              <span className="search__option-text">
-                <span className="search__option-name">{entry.n}</span>
-                <span className="search__option-meta">
-                  {SLOT_LABEL[entry.t]}
-                  {entry.b > 0 && (
-                    <span className="search__feeds">
-                      {' '}
-                      · used in {entry.b} {entry.b === 1 ? 'recipe' : 'recipes'}
-                    </span>
-                  )}
+              >
+                <WeaponArt
+                  decorative
+                  weapon={{
+                    name: entry.n,
+                    slot: entry.t,
+                    thumb: `img/thumb/${entry.s}.webp`,
+                    image: `img/${entry.s}.webp`,
+                  }}
+                />
+                <span className="search__option-text">
+                  <span className="search__option-name" translate="no">
+                    {entry.n}
+                  </span>
+                  <span className="search__option-meta">
+                    {SLOT_LABEL[entry.t]}
+                    {entry.b > 0 && (
+                      <span className="search__feeds">
+                        {' '}
+                        · used in {entry.b} {entry.b === 1 ? 'recipe' : 'recipes'}
+                      </span>
+                    )}
+                  </span>
                 </span>
-              </span>
+              </a>
             </li>
           ))}
         </ul>
@@ -214,6 +228,7 @@ export function WeaponSearch({
           className="search__input"
           data-search-input={variant}
           type="text"
+          name="weapon"
           inputMode="search"
           enterKeyHint="search"
           autoComplete="off"
@@ -221,7 +236,7 @@ export function WeaponSearch({
           autoCapitalize="none"
           spellCheck={false}
           placeholder={
-            placeholder ?? (variant === 'hero' ? 'Type a weapon, like Bolto' : 'Search weapons')
+            placeholder ?? (variant === 'hero' ? 'Type a weapon, like Bolto…' : 'Search weapons…')
           }
           aria-label={label}
           role="combobox"
@@ -267,11 +282,13 @@ export function WeaponSearch({
       </div>
       {panel && <div className="search__panel">{panel}</div>}
       <p className="sr-only" role="status" aria-live="polite">
-        {showPanel && searcher
-          ? results.length === 0
-            ? 'No matching weapons'
-            : `${results.length} ${results.length === 1 ? 'weapon' : 'weapons'} found`
-          : ''}
+        {showPanel && status === 'error'
+          ? loadError
+          : showPanel && searcher
+            ? results.length === 0
+              ? 'No matching weapons'
+              : `${results.length} ${results.length === 1 ? 'weapon' : 'weapons'} found`
+            : ''}
       </p>
     </form>
   );

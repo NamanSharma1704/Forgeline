@@ -100,12 +100,18 @@ export function PersonalVerdict({
       <span className="sr-only" role="status" aria-live="polite">
         {copyState === 'copied' ? 'Result copied. Paste it into clan chat.' : ''}
       </span>
-      {copyState === 'failed' && (
-        <p className="copy-result__fallback">
-          Copying is blocked here. Select this instead:
-          <output className="copy-result__text">{explanation.copyText}</output>
-        </p>
-      )}
+      {/* The verdict changes in place as weapons are marked: say so, since focus stays on the marking. */}
+      <span className="sr-only" role="status">
+        {computed ? `Verdict: ${explanation.headline}` : ''}
+      </span>
+      <div role="status">
+        {copyState === 'failed' && (
+          <p className="copy-result__fallback">
+            Copying is blocked here. Select this instead:
+            <span className="copy-result__text">{explanation.copyText}</span>
+          </p>
+        )}
+      </div>
     </>
   );
 }

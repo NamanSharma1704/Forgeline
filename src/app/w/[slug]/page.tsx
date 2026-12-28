@@ -86,7 +86,7 @@ const recipes = (n: number) => (n === 0 ? 'None' : n === 1 ? '1 recipe' : `${n} 
 
 /**
  * The weapon dossier (design plan 6), its Codex and Arsenal inspection. The Codex frame, name and
- * versions, then the verdict, then the ledger, field notes and the player's own status; the family
+ * versions, then the verdict, then the player's own status, the ledger and field notes; the family
  * tree and the recipe in Foundry slots run the full width below. Two columns from 1024 px (the
  * verdict on the right); below that one column, with the verdict straight after the frame and
  * name, so a phone reaches the answer first.
@@ -152,10 +152,12 @@ export default async function WeaponPage({ params }: { params: Promise<Params> }
         <header className="dossier__id">
           <CodexFrame weapon={self} priority />
           <div className="dossier__identity">
-            <h1 className="dossier__name">{weapon.name}</h1>
+            <h1 className="dossier__name" translate="no">
+              {weapon.name}
+            </h1>
             {weapon.isNew && <p className="dossier__new">New this month</p>}
             {versions.length > 1 && (
-              <nav className="variant-tabs" aria-label={`Versions of ${variant.base}`}>
+              <nav className="variant-tabs" translate="no" aria-label={`Versions of ${variant.base}`}>
                 {versions.map((version) => {
                   const line = variantOf(version.name).line ?? 'Normal';
                   return version.slug === weapon.slug ? (
@@ -184,31 +186,6 @@ export default async function WeaponPage({ params }: { params: Promise<Params> }
             plan={hasRecipe ? { href: `/plan/?w=${weapon.slug}`, label: `Plan a build of ${weapon.name}` } : undefined}
           />
         </div>
-
-        <Ledger className="dossier__facts" rows={facts} />
-
-        {(incarnon || callouts.length > 0) && (
-          <div className="dossier__notes">
-            {incarnon && (
-              <p className="field-note">
-                <span className="field-note__label">
-                  <Icon name="incarnon" size={16} />
-                  Incarnon Genesis
-                </span>
-                <span>Can take the {incarnon}.</span>
-              </p>
-            )}
-            {callouts.map((callout) => (
-              <p key={callout} className="field-note field-note--steel">
-                <span className="field-note__label">
-                  <Icon name="info" size={16} />
-                  Versions
-                </span>
-                <span>{callout}</span>
-              </p>
-            ))}
-          </div>
-        )}
 
         <section className="dossier__own" aria-label={`Your ${weapon.name}`}>
           <WeaponStatus slug={weapon.slug} name={weapon.name} isIngredient={weapon.usedToBuild.length > 0} />
@@ -241,6 +218,31 @@ export default async function WeaponPage({ params }: { params: Promise<Params> }
             </p>
           )}
         </section>
+
+        <Ledger className="dossier__facts" rows={facts} />
+
+        {(incarnon || callouts.length > 0) && (
+          <div className="dossier__notes">
+            {incarnon && (
+              <p className="field-note">
+                <span className="field-note__label">
+                  <Icon name="incarnon" size={16} />
+                  Incarnon Genesis
+                </span>
+                <span>Can take the {incarnon}.</span>
+              </p>
+            )}
+            {callouts.map((callout) => (
+              <p key={callout} className="field-note field-note--steel">
+                <span className="field-note__label">
+                  <Icon name="info" size={16} />
+                  Versions
+                </span>
+                <span>{callout}</span>
+              </p>
+            ))}
+          </div>
+        )}
       </div>
 
       {(before.columns.length > 0 || after.columns.length > 0) && (

@@ -17,6 +17,7 @@ import {
   computeVerdict,
   explain,
   familyTree,
+  sweep,
   type Arsenal,
   type ArsenalEntry,
   type KeepVerdict,
@@ -405,9 +406,34 @@ describe('explanations', () => {
   });
 
   it('surplus names how many are spare', () => {
-    const e = say('bolto', setUp({ bolto: s('owned', 5) }));
+    const e = say('bolto', setUp({ bolto: s('mastered', 5) }));
     expect(e.headline).toBe('Safe to sell 2');
     expect(e.summary).toBe('You need 3 and have 5, so 2 are spare.');
+  });
+
+  it('a held weapon not levelled yet is never called safe, on the card or in the sweep', () => {
+    const e = say('akjagara', { akjagara: s('owned') });
+    expect(e.headline).toBe('Level it first');
+    expect(e.tone).toBe('check');
+    expect(e.mastery).toBeNull();
+    expect(e.copyText).toBe(
+      "Akjagara: Level it first. Levelling it to rank 30 is worth 3,000 mastery, and that stays after you sell it. Akjagara isn't used in any recipe."
+    );
+
+    // Every weapon the sweep would sell is one its own card calls safe, and the other way round.
+    const arsenal: Arsenal = Object.fromEntries(
+      index.weapons.map((weapon, i) => [weapon.slug, s(i % 2 ? 'mastered' : 'owned')])
+    );
+    const evaluator = createEvaluator(graph, arsenal);
+    const safeOnCards = index.weapons
+      .filter((weapon) => explain(evaluator.verdict(weapon.slug), graph).headline.startsWith('Safe'))
+      .map((weapon) => weapon.slug);
+    const safeInSweep = sweep(graph, arsenal).safe.map((item) => item.slug);
+    expect(safeOnCards.sort()).toEqual(safeInSweep.sort());
+  });
+
+  it('the chat text carries the levelling reminder when the site cannot know the rank', () => {
+    expect(say('braton', {}).copyText).toContain("If Braton isn't rank 30 yet, level it before you sell it");
   });
 
   it('never uses an em or en dash, and chat text stays plain ASCII, for every weapon', () => {

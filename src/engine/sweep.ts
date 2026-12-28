@@ -42,7 +42,7 @@ export function sweep(graph: RecipeGraph, arsenal: Arsenal): SweepResult {
     const status = statusOf(arsenal, slug) as 'owned' | 'mastered';
     const verdict = evaluator.verdict(slug);
     const { maxRank } = graph.get(slug);
-    const notMastered = `Not mastered yet. Level it to rank ${maxRank} first; the mastery stays after you sell it.`;
+    const notMastered = `Level it first, to rank ${maxRank}: the mastery stays after you sell it.`;
 
     if (arsenal[slug]?.favourite) {
       let reason = 'Your favourite, so it is never suggested for sale.';

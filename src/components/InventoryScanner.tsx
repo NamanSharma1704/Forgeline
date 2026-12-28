@@ -12,6 +12,7 @@ import { applyScan } from '@/store/scan';
 import { arsenalActions, useArsenal } from '@/store/useArsenal';
 import type { ArsenalRow } from './ArsenalManager';
 import { Icon } from './Icon';
+import { StatusRadios } from './StatusPicker';
 import { WeaponArt } from './WeaponArt';
 
 /**
@@ -51,7 +52,9 @@ const PICK_REASON: Record<PickReason, string> = {
   'same-reading': 'Reads as more than one weapon',
 };
 
-const megabytes = (bytes: number) => `${(Math.ceil(bytes / 100_000) / 10).toFixed(1)} MB`;
+const megabytes = (bytes: number) => `${(Math.ceil(bytes / 100_000) / 10).toFixed(1)}\u00a0MB`;
+
+const DISCARD = 'Leave without saving? The scan and anything you picked will be lost.';
 
 function seenText(evidence: Evidence): string {
   const parts: string[] = [];
@@ -85,7 +88,10 @@ export function InventoryScanner({
   const [dragging, setDragging] = useState(false);
   const recogniser = useRef<Recogniser | null>(null);
   const alive = useRef(true);
+  const section = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  /** The line that says how the current step came out: "Found 6 weapons…", "Saved 6 weapons…". */
+  const outcome = useRef<HTMLParagraphElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const shotsRef = useRef(shots);
   shotsRef.current = shots;
@@ -104,7 +110,6 @@ export function InventoryScanner({
   const match = useMemo(() => createMatcher(rows), [rows]);
 
   useEffect(() => {
-    heading.current?.focus();
     heading.current?.scrollIntoView({ block: 'nearest' });
     alive.current = true;
     return () => {
@@ -114,6 +119,16 @@ export function InventoryScanner({
       recogniser.current = null;
     };
   }, []);
+
+  // Each step removes the button that led to it, so focus moves to the outcome, which reads it out.
+  // Left alone if the player has gone on to something else while the scan ran.
+  const entered = useRef(false);
+  useEffect(() => {
+    const active = document.activeElement;
+    if (entered.current && active !== document.body && !section.current?.contains(active)) return;
+    entered.current = true;
+    (outcome.current ?? heading.current)?.focus();
+  }, [phase.kind]);
 
   /** Start over after a save: the next screenshots are a new scan. */
   const clear = () => {
@@ -243,6 +258,36 @@ export function InventoryScanner({
   // Undo holds only until the arsenal changes again, here or in another tab.
   const canUndo = phase.kind === 'saved' && arsenal === phase.result;
 
+  const recorded = review.weapons.filter((row) => row.group === 'recorded');
+  const unsaved =
+    phase.kind === 'reading' ||
+    (phase.kind === 'review' && review.weapons.length - recorded.length + review.picks.length > 0);
+  const close = () => {
+    if (!unsaved || window.confirm(DISCARD)) onClose();
+  };
+
+  // shortcut: guards closing the tab and clicking a link. Back, and opening a weapon from the
+  // keyboard, still leave without asking: Next has no hook to stop those.
+  useEffect(() => {
+    if (!unsaved) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+    const onClick = (event: MouseEvent) => {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      // A weapon tile only selects on the first click.
+      if (!link || link.matches('[target="_blank"], [href^="#"], .tile[aria-selected="false"]')) return;
+      if (window.confirm(DISCARD)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('click', onClick, true);
+    };
+  }, [unsaved]);
+
   const groups: { key: WeaponRow['group']; title: string; note: string }[] = [
     {
       key: 'verdicts',
@@ -263,7 +308,6 @@ export function InventoryScanner({
       ...current,
       ...Object.fromEntries(rows.map((row) => [row.slug, { ticked: true, status }])),
     }));
-  const recorded = review.weapons.filter((row) => row.group === 'recorded');
 
   const weaponRow = (row: WeaponRow) => {
     const weapon = bySlug.get(row.slug);
@@ -281,9 +325,11 @@ export function InventoryScanner({
             disabled={status === null}
             onChange={(event) => setChoice(row.slug, { ticked: event.target.checked }, row)}
           />
-          <WeaponArt weapon={weapon} />
+          <WeaponArt weapon={weapon} decorative />
           <span>
-            <span className="scanner-row__name">{weapon.name}</span>
+            <span className="scanner-row__name" translate="no">
+              {weapon.name}
+            </span>
             <span className="scanner-row__meta">
               Seen: {seenText(row.evidence)}
               {row.stored !== 'notOwned' && <> · saved now as {STATUS_LABEL[row.stored]}</>}
@@ -291,20 +337,13 @@ export function InventoryScanner({
             </span>
           </span>
         </label>
-        <div role="radiogroup" aria-label={`${weapon.name}: status to save`} className="status-picker status-picker--small">
-          {REVIEW_STATUSES.map((option) => (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={status === option}
-              className="status-picker__option"
-              onClick={() => setChoice(row.slug, { status: option, ticked: true }, row)}
-            >
-              {STATUS_LABEL[option]}
-            </button>
-          ))}
-        </div>
+        <StatusRadios
+          label={`${weapon.name}: status to save`}
+          options={REVIEW_STATUSES}
+          value={status}
+          onChange={(option) => setChoice(row.slug, { status: option, ticked: true }, row)}
+          size="small"
+        />
         {status === null && <p className="scanner-row__hint">Seen on Profile below max rank: set a status to save it.</p>}
       </li>
     );
@@ -323,7 +362,19 @@ export function InventoryScanner({
         {pick.candidates.map((slug) => {
           const weapon = bySlug.get(slug);
           return weapon ? (
-            <button key={slug} type="button" className="chip scanner-pick__choice" onClick={() => setChosen((c) => ({ ...c, [pick.id]: slug }))}>
+            <button
+              key={slug}
+              type="button"
+              className="chip scanner-pick__choice"
+              translate="no"
+              onClick={(event) => {
+                // This row goes once picked: focus moves to the one beside it, or back to the summary.
+                const row = event.currentTarget.closest('li');
+                const beside = row?.nextElementSibling ?? row?.previousElementSibling;
+                (beside?.querySelector('button') ?? outcome.current)?.focus();
+                setChosen((c) => ({ ...c, [pick.id]: slug }));
+              }}
+            >
               {weapon.name}
             </button>
           ) : null;
@@ -335,19 +386,19 @@ export function InventoryScanner({
   const reading = phase.kind === 'reading';
 
   return (
-    <section className="scanner panel" aria-labelledby="scanner-title">
+    <section ref={section} className="scanner panel" aria-labelledby="scanner-title">
       <div className="setup__head">
         <h2 id="scanner-title" className="setup__title" ref={heading} tabIndex={-1}>
           Scan screenshots
         </h2>
-        <button type="button" className="link-button" onClick={onClose}>
+        <button type="button" className="link-button" onClick={close}>
           Close
         </button>
       </div>
 
       {phase.kind === 'saved' ? (
-        <div className="scanner__saved" role="status">
-          <p>
+        <div>
+          <p ref={outcome} tabIndex={-1} className="scanner__outcome">
             Saved {phase.count} {phase.count === 1 ? 'weapon' : 'weapons'} to your arsenal.
             {canUndo && (
               <>
@@ -421,7 +472,7 @@ export function InventoryScanner({
               {shots.map((shot) => (
                 <li key={shot.id} className="scanner-shot" data-state={shot.state}>
                   {/* The player's own screenshot, shown only on their screen. */}
-                  <img className="scanner-shot__thumb" src={shot.url} alt="" />
+                  <img className="scanner-shot__thumb" src={shot.url} alt="" width={96} height={54} />
                   <div className="scanner-shot__body">
                     <span className="scanner-shot__name">{shot.file.name || 'Pasted screenshot'}</span>
                     <div className="chips" role="group" aria-label="Which screen is this?">
@@ -478,7 +529,7 @@ export function InventoryScanner({
                   aria-valuemax={100}
                   aria-valuenow={Math.round(phase.progress.share * 100)}
                 >
-                  <span className="progress__fill" style={{ width: `${phase.progress.share * 100}%` }} />
+                  <span className="progress__fill" style={{ transform: `scaleX(${phase.progress.share})` }} />
                 </div>
               </>
             )}
@@ -498,7 +549,7 @@ export function InventoryScanner({
 
           {phase.kind === 'review' && read.length > 0 && (
             <div className="scanner__review">
-              <p className="scanner__summary">
+              <p ref={outcome} tabIndex={-1} className="scanner__outcome">
                 Found {review.weapons.length} {review.weapons.length === 1 ? 'weapon' : 'weapons'} in {read.length}{' '}
                 {read.length === 1 ? 'screenshot' : 'screenshots'}
                 {review.picks.length > 0 && `, and ${review.picks.length} to pick`}.
@@ -556,7 +607,7 @@ export function InventoryScanner({
                 <button type="button" className="button" disabled={changeCount === 0} onClick={save}>
                   {changeCount === 0 ? 'Nothing to save' : `Save ${changeCount} ${changeCount === 1 ? 'change' : 'changes'}`}
                 </button>
-                <button type="button" className="button button--quiet" onClick={onClose}>
+                <button type="button" className="button button--quiet" onClick={close}>
                   Cancel
                 </button>
               </div>

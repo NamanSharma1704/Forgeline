@@ -5,24 +5,22 @@ import type { OwnershipStatus } from '@/data/types';
 import { STATUS_LABEL, STATUSES, statusIn } from '@/store/arsenal';
 import { arsenalActions, useArsenal } from '@/store/useArsenal';
 
-/**
- * One weapon's status (spec 5.4): Not owned, Owned, Mastered, Sold. A radio group, so one tap sets
- * it and the arrow keys move between options. Until the stored arsenal is read, nothing shows as
- * selected: better no answer than a wrong one.
- */
-export function StatusPicker({
-  slug,
-  name,
+/** A radio group of statuses: one tap sets it, the arrow keys move between options, Tab leaves it. */
+export function StatusRadios({
+  label,
+  options,
+  value,
+  onChange,
   size = 'default',
 }: {
-  slug: string;
-  name: string;
+  label: string;
+  options: readonly OwnershipStatus[];
+  value: OwnershipStatus | null;
+  onChange: (status: OwnershipStatus) => void;
   size?: 'default' | 'small';
 }) {
-  const { ready, arsenal } = useArsenal();
-  const current: OwnershipStatus | null = ready ? statusIn(arsenal, slug) : null;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const focusIndex = current ? STATUSES.indexOf(current) : 0;
+  const focusIndex = Math.max(0, value ? options.indexOf(value) : 0);
 
   const onKeyDown = (event: React.KeyboardEvent, index: number) => {
     const step =
@@ -33,14 +31,14 @@ export function StatusPicker({
           : 0;
     if (!step) return;
     event.preventDefault();
-    const next = (index + step + STATUSES.length) % STATUSES.length;
-    arsenalActions.setStatus(slug, STATUSES[next]!);
+    const next = (index + step + options.length) % options.length;
+    onChange(options[next]!);
     buttons.current[next]?.focus();
   };
 
   return (
-    <div role="radiogroup" aria-label={`Your ${name}`} className={`status-picker status-picker--${size}`}>
-      {STATUSES.map((status, index) => (
+    <div role="radiogroup" aria-label={label} className={`status-picker status-picker--${size}`}>
+      {options.map((status, index) => (
         <button
           key={status}
           ref={(element) => {
@@ -48,16 +46,33 @@ export function StatusPicker({
           }}
           type="button"
           role="radio"
-          aria-checked={current === status}
+          aria-checked={value === status}
           tabIndex={index === focusIndex ? 0 : -1}
           className="status-picker__option"
           data-status={status}
-          onClick={() => arsenalActions.setStatus(slug, status)}
+          onClick={() => onChange(status)}
           onKeyDown={(event) => onKeyDown(event, index)}
         >
           {STATUS_LABEL[status]}
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * One weapon's status (spec 5.4): Not owned, Owned, Mastered, Sold. Until the stored arsenal is read,
+ * nothing shows as selected: better no answer than a wrong one.
+ */
+export function StatusPicker({ slug, name, size }: { slug: string; name: string; size?: 'default' | 'small' }) {
+  const { ready, arsenal } = useArsenal();
+  return (
+    <StatusRadios
+      label={`Your ${name}`}
+      options={STATUSES}
+      value={ready ? statusIn(arsenal, slug) : null}
+      onChange={(status) => arsenalActions.setStatus(slug, status)}
+      size={size}
+    />
   );
 }

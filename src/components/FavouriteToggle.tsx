@@ -48,7 +48,11 @@ export function FavouriteToggle({
     >
       <Icon name="star" size={18} />
       {!compact && <span>Favourite</span>}
-      {shortcut && <kbd className="keycap">F</kbd>}
+      {shortcut && (
+        <kbd className="keycap" aria-hidden="true">
+          F
+        </kbd>
+      )}
     </button>
   );
 }

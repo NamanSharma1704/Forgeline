@@ -39,7 +39,7 @@ export function HomeSearch({ counts }: { counts: Readonly<Record<Scope, number>>
       <WeaponSearch
         variant="hero"
         filter={filter}
-        placeholder={`Type a weapon name: ${counts[scope]} ${current.noun}`}
+        placeholder={`Search ${counts[scope]} ${current.noun}…`}
         label={`Search ${current.noun}`}
       />
       <div className="scope-tabs console__scopes" role="group" aria-label="What to search">

@@ -90,7 +90,11 @@ export function ActionDock() {
           {visible.map((action) => {
             const body = (
               <>
-                {action.keyName && <kbd className="keycap">{keyLabel(action.keyName)}</kbd>}
+                {action.keyName && (
+                  <kbd className="keycap" aria-hidden="true">
+                    {keyLabel(action.keyName)}
+                  </kbd>
+                )}
                 {action.icon && <Icon name={action.icon} size={16} />}
                 <span className="dock-action__label">{action.label}</span>
               </>

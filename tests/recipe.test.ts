@@ -34,7 +34,7 @@ describe('what a build costs', () => {
     expect(recipe).toMatchObject({ buildPrice: 20000, blueprintPrice: 15000, buildTime: 43200 });
     expect(recipeCosts(recipe)).toEqual([
       '20,000 credits to build',
-      '12 h in the Foundry',
+      '12\u00a0h in the Foundry',
       'blueprint 15,000 credits in the Market',
     ]);
   });

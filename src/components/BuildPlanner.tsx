@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { RecipeSummary } from '@/data/recipe';
 import type { RecipeFile } from '@/data/recipe-file';
 import { DECAYING_RESOURCES, RARE_RESOURCES } from '@/data/resources';
@@ -10,6 +10,7 @@ import { toEngineArsenal } from '@/store/arsenal';
 import { useArsenal } from '@/store/useArsenal';
 import { useRecipeGraph } from '@/store/useRecipeGraph';
 import { useStaticJson } from '@/store/useStaticJson';
+import { useUrlParams } from '@/store/useUrlParams';
 import type { TileWeapon } from './parts/ArsenalTile';
 import { FoundrySlot } from './parts/FoundrySlot';
 import { LiveTile } from './parts/LiveTile';
@@ -42,22 +43,20 @@ function stageLabel(number: number, last: number): [string, string] {
 }
 
 export function BuildPlanner() {
-  const [target, setTarget] = useState<string | null>(null);
+  const { params, setParams, follow } = useUrlParams();
+  const target = params.get('w');
   const { arsenal } = useArsenal();
   const { graph, slots, ranks, status } = useRecipeGraph(true);
-  const recipes = useStaticJson<RecipeFile>('/materials.json', target !== null);
+  const { data: recipes, failed: recipesFailed } = useStaticJson<RecipeFile>('/materials.json', target !== null);
 
-  // Read the target from the address once, after hydration (pages are pre-rendered without it).
-  useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get('w');
-    if (fromUrl) setTarget(fromUrl);
-  }, []);
-
+  // Choosing a weapon clears the search or removes the suggestion that had focus: the plan's title
+  // takes it, which also reads out what is now on screen.
+  const title = useRef<HTMLHeadingElement>(null);
+  const chosen = useRef(false);
   const choose = (slug: string) => {
-    setTarget(slug);
-    const url = new URL(window.location.href);
-    url.searchParams.set('w', slug);
-    window.history.replaceState(window.history.state, '', url);
+    if (slug === target) title.current?.focus();
+    else chosen.current = true;
+    setParams({ w: slug });
   };
 
   const entries = toEngineArsenal(arsenal);
@@ -73,6 +72,12 @@ export function BuildPlanner() {
     () => (graph && plan && recipes ? foundryTime(graph, plan, (slug) => recipes[slug]?.buildTime) : null),
     [graph, plan, recipes]
   );
+
+  useEffect(() => {
+    if (!plan || !chosen.current) return;
+    chosen.current = false;
+    title.current?.focus();
+  }, [plan]);
 
   const name = (slug: string) => graph?.get(slug).name ?? slug;
   const tile = (slug: string): TileWeapon => ({
@@ -101,13 +106,20 @@ export function BuildPlanner() {
   const artFor = (line: PlanLine) =>
     Object.fromEntries((graph?.get(line.slug).madeFrom ?? []).map((edge) => [edge.slug, tile(edge.slug)]));
 
+  let notice: string | null = null;
+  if (target && status === 'error') notice = 'Could not load the recipe data. Reload to try again.';
+  else if (target && !graph) notice = 'Loading the recipe data…';
+  else if (target && !graph?.has(target)) notice = `There is no weapon called “${target}”. Search for one above.`;
+  else if (plan && recipesFailed) notice = 'Could not load the build times and materials. Reload to try again.';
+
   return (
     <>
+      {follow}
       <div className="planner-search">
         <WeaponSearch
           variant="hero"
           onSelect={(entry) => choose(entry.s)}
-          placeholder="Which weapon do you want to build?"
+          placeholder="Weapon to build, like Akjagara…"
           label="Weapon to plan"
         />
       </div>
@@ -117,7 +129,7 @@ export function BuildPlanner() {
           Try{' '}
           {SUGGESTED.filter((slug) => graph.has(slug)).map((slug, index, list) => (
             <span key={slug}>
-              <button type="button" className="link-button" onClick={() => choose(slug)}>
+              <button type="button" className="link-button" translate="no" onClick={() => choose(slug)}>
                 {name(slug)}
               </button>
               {index < list.length - 2 ? ', ' : index === list.length - 2 ? ' or ' : '.'}
@@ -126,12 +138,7 @@ export function BuildPlanner() {
         </p>
       )}
 
-      {target && status === 'error' && (
-        <p className="result-count">Could not load the recipe data. Reload to try again.</p>
-      )}
-      {target && graph && !graph.has(target) && (
-        <p className="result-count">There is no weapon called &ldquo;{target}&rdquo;. Search for one above.</p>
-      )}
+      <div role="status">{notice && <p className="result-count">{notice}</p>}</div>
 
       {plan && (
         <>
@@ -141,7 +148,7 @@ export function BuildPlanner() {
             </div>
             <div className="blueprint-head__body">
               <p className="blueprint-head__kicker">Target blueprint</p>
-              <h2 id="plan-title" className="blueprint-head__title">
+              <h2 id="plan-title" className="blueprint-head__title" ref={title} tabIndex={-1} translate="no">
                 {name(plan.target)}
               </h2>
               <p className="muted">
@@ -197,7 +204,7 @@ export function BuildPlanner() {
                             <p className="blueprint__head">
                               <span className="blueprint__name">
                                 {verb} {step.toMake > 1 ? `${step.toMake} ` : ''}
-                                {name(step.slug)}
+                                <span translate="no">{name(step.slug)}</span>
                               </span>
                               {recipes && (
                                 <span className="blueprint__needs">
@@ -259,7 +266,7 @@ export function BuildPlanner() {
                         <th scope="row">
                           <Link href={`/w/${line.slug}/`} className="cell-weapon">
                             <span className="cell-weapon__mr">MR {ranks?.get(line.slug) ?? 0}</span>
-                            {name(line.slug)}
+                            <span translate="no">{name(line.slug)}</span>
                           </Link>
                         </th>
                         <td>{line.needed}</td>

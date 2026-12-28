@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { ScreenHeader } from '@/components/shell/ScreenHeader';
 import { ArsenalManager, type ArsenalRow, type RecipeRole } from '@/components/ArsenalManager';
 import { shareMetadata } from '@/data/site';
 import type { Weapon } from '@/data/types';
@@ -47,13 +46,5 @@ export default function ArsenalPage() {
     return weapon ? [toRow(weapon)] : [];
   });
 
-  return (
-    <>
-      <ScreenHeader
-        title="My Arsenal"
-        context="What you own and what you have mastered. Saved in this browser; every verdict on the site follows it."
-      />
-      <ArsenalManager rows={rows} starters={starters} ocr={ocrAssets()} />
-    </>
-  );
+  return <ArsenalManager rows={rows} starters={starters} ocr={ocrAssets()} />;
 }

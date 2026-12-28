@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo } from 'react';
 import { SLOT_LABEL, type Slot } from '@/data/types';
 import { VARIANT_LABEL, VARIANT_ORDER, type Variant } from '@/data/variants';
 import { normalise } from '@/search/rank';
 import { STATUS_LABEL, statusIn } from '@/store/arsenal';
+import { oneOf } from '@/store/url';
 import { useArsenal } from '@/store/useArsenal';
+import { useUrlParams } from '@/store/useUrlParams';
 import { FilterSearch, FilterSelect, FilterToggle, SlotTabs } from './Filters';
 import { Icon } from './Icon';
 import type { TileWeapon } from './parts/ArsenalTile';
@@ -18,7 +20,8 @@ import { WeaponArt, type ArtWeapon } from './WeaponArt';
  * Spec 5.7, as the component matrix (design plan 7): every ingredient weapon, sortable and
  * filterable, with a toggle for only the ones the player holds. The grid (the default) shows each
  * as an Arsenal tile with its demand under the nameplate and opens the inspect panel when one is
- * selected; the list is the table, for scanning. G and L switch between them.
+ * selected; the list is the table, for scanning. G and L switch between them. Filters, sort order and
+ * view live in the address, so Back and a shared link keep them.
  */
 
 export interface IngredientRow extends ArtWeapon {
@@ -52,12 +55,14 @@ export function IngredientIndex({
   catalogue: readonly TileWeapon[];
 }) {
   const id = useId();
-  const [slot, setSlot] = useState<Slot | 'all'>('all');
-  const [variant, setVariant] = useState<Variant | 'all'>('all');
-  const [sort, setSort] = useState<SortKey>('name');
-  const [text, setText] = useState('');
-  const [mine, setMine] = useState(false);
-  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const { params, setParams, follow } = useUrlParams();
+  const slot = oneOf<Slot | 'all'>(params.get('slot'), SLOT_ORDER, 'all');
+  const variant = oneOf<Variant | 'all'>(params.get('variant'), VARIANT_ORDER, 'all');
+  const sort = oneOf<SortKey>(params.get('sort'), ['slot', 'copies'], 'name');
+  const text = params.get('q') ?? '';
+  const mine = params.get('mine') === '1';
+  const view = oneOf<'grid' | 'list'>(params.get('view'), ['list'], 'grid');
+  const setView = (next: 'grid' | 'list') => setParams({ view: next === 'grid' ? null : next });
   useScreenActions('ingredients-view', [
     { id: 'grid', keyName: 'g', label: 'Grid view', keyOnly: true, run: () => setView('grid') },
     { id: 'list', keyName: 'l', label: 'List view', keyOnly: true, run: () => setView('list') },
@@ -109,31 +114,29 @@ export function IngredientIndex({
   const visibleTiles = useMemo(() => visible.map((row): TileWeapon => ({ ...row })), [visible]);
   const byslug = useMemo(() => new Map(rows.map((row) => [row.slug, row])), [rows]);
 
-  const reset = () => {
-    setSlot('all');
-    setVariant('all');
-    setText('');
-    setMine(false);
-  };
+  const reset = () => setParams({ slot: null, variant: null, q: null, mine: null });
 
   return (
     <>
+      {follow}
       <div className="filter-bar index-filters">
         <FilterSearch
           id={`${id}-text`}
+          name="q"
           label="Filter by weapon, or by what it builds"
           value={text}
-          placeholder="Weapon or what it builds"
-          onChange={setText}
+          placeholder="Weapon or what it builds…"
+          onChange={(q) => setParams({ q })}
         />
-        <SlotTabs slots={slots} value={slot} onChange={setSlot} />
+        <SlotTabs slots={slots} value={slot} onChange={(next) => setParams({ slot: next === 'all' ? null : next })} />
         {variants.length > 1 && (
           <FilterSelect
             id={`${id}-variant`}
+            name="variant"
             label="Variant"
             value={variant}
             active={variant !== 'all'}
-            onChange={(value) => setVariant(value as Variant | 'all')}
+            onChange={(value) => setParams({ variant: value === 'all' ? null : value })}
           >
             <option value="all">Any variant</option>
             {variants.map(({ variant: candidate, count }) => (
@@ -143,15 +146,16 @@ export function IngredientIndex({
             ))}
           </FilterSelect>
         )}
-        <FilterToggle pressed={mine} onToggle={() => setMine((value) => !value)}>
+        <FilterToggle pressed={mine} onToggle={() => setParams({ mine: mine ? null : '1' })}>
           Only ones I own
         </FilterToggle>
         <FilterSelect
           id={`${id}-sort`}
+          name="sort"
           label="Sort order"
           value={sort}
           className="filter-bar__sort"
-          onChange={(value) => setSort(value as SortKey)}
+          onChange={(value) => setParams({ sort: value === 'name' ? null : value })}
         >
           {(Object.keys(SORT_LABEL) as SortKey[]).map((key) => (
             <option key={key} value={key}>
@@ -197,7 +201,9 @@ export function IngredientIndex({
                   Needed <strong>×{row.totalCopies}</strong>
                 </span>
                 {row.intermediate && <span className="tile__tag">Intermediate</span>}
-                <span className="demand__builds">Builds {row.builds.map((build) => build.name).join(', ')}</span>
+                <span className="demand__builds">
+                  Builds <span translate="no">{row.builds.map((build) => build.name).join(', ')}</span>
+                </span>
               </span>
             );
           }}
@@ -232,9 +238,9 @@ export function IngredientIndex({
                 <tr key={row.slug}>
                   <th scope="row">
                     <Link href={`/w/${row.slug}/`} className="cell-weapon">
-                      <WeaponArt weapon={row} />
+                      <WeaponArt weapon={row} decorative />
                       <span>
-                        {row.name}
+                        <span translate="no">{row.name}</span>
                         <span className="cell-weapon__slot">{SLOT_LABEL[row.slot]}</span>
                         {ready && statusIn(arsenal, row.slug) !== 'notOwned' && (
                           <span className="status-tag" data-status={statusIn(arsenal, row.slug)}>
@@ -249,7 +255,9 @@ export function IngredientIndex({
                     <span className="builds">
                       {row.builds.map((build) => (
                         <span key={build.slug}>
-                          <Link href={`/w/${build.slug}/`}>{build.name}</Link>{' '}
+                          <Link href={`/w/${build.slug}/`} translate="no">
+                            {build.name}
+                          </Link>{' '}
                           <span className="builds__copies">
                             {build.copies} {build.copies === 1 ? 'copy' : 'copies'}
                           </span>

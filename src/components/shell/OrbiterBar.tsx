@@ -41,7 +41,9 @@ export function OrbiterBar({ weaponCount }: { weaponCount: number }) {
         <div className="orbiter-bar__id">
           <Link href="/" className="wordmark">
             <Emblem />
-            <span className="wordmark__name">Forgeline</span>
+            <span className="wordmark__name" translate="no">
+              Forgeline
+            </span>
           </Link>
           {screenOf(path) && <span className="orbiter-bar__screen">{screenOf(path)}</span>}
         </div>

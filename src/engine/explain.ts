@@ -11,7 +11,7 @@ import type { CheckTarget, RecipeGraph, TargetLine, Verdict } from './types';
 export type Tone = 'safe' | 'safe-soft' | 'check' | 'keep';
 
 export interface Explanation {
-  /** The banner: "Keep 3", "Safe to sell", "Check". */
+  /** The banner: "Keep 3", "Safe to sell", "Level it first", "Check". */
   readonly headline: string;
   /** Drives colour and icon. Never shown as the only signal. */
   readonly tone: Tone;
@@ -224,6 +224,17 @@ export function explain(verdict: Verdict, graph: RecipeGraph): Explanation {
         : `If ${weapon} isn't rank ${maxRank} yet, level it before you sell it: that's ${thousands(points)} mastery, and it stays after you sell.`;
   }
 
+  // Held but not levelled: selling now throws the mastery away, so that comes before any Safe. The
+  // sweep keeps these too.
+  if (verdict.kind === 'safe' && verdict.mastery?.kind === 'unmastered') {
+    const { maxRank, mastery: points } = verdict.mastery;
+    headline = 'Level it first';
+    tone = 'check';
+    summary = `Levelling it to rank ${maxRank} is worth ${thousands(points)} mastery, and that stays after you sell it. ${summary}`;
+    chatLines = [];
+    mastery = null;
+  }
+
   const adapter = graph.get(verdict.slug).incarnon;
   const incarnon = adapter
     ? `${weapon} can take the ${adapter}, a Steel Path Circuit reward that gives it an Incarnon form.` +
@@ -238,6 +249,7 @@ export function explain(verdict: Verdict, graph: RecipeGraph): Explanation {
   const chat = [
     `${weapon}: ${headline}.`,
     ...(chatLines.length > 0 ? chatLines : [summary]),
+    ...(mastery && verdict.kind === 'safe' ? [mastery] : []),
     ...(recovery && verdict.kind === 'safe' ? [recovery] : []),
     ...(adapter ? [`Can take the ${adapter}.`] : []),
   ]

@@ -17,18 +17,19 @@ import { ArsenalTile, type TileWeapon } from './ArsenalTile';
  * selected. The weapon's large tile, its verdict and reason, its status and favourite, what it
  * builds, and the way into its full dossier, all without leaving the grid.
  *
- * On a wide screen it is a labelled region beside the grid, and Esc (through the action bar's
- * keys) closes it. On a phone it is a bottom sheet: a modal dialog, so focus stays inside and Esc
- * closes it natively. Either way the caller returns focus to the tile it came from.
+ * On a wide screen it is a labelled region beside the grid, never taller than the window: its details
+ * scroll above the link to the dossier. Esc (through the action bar's keys) closes it. On phones and
+ * tablets it is a bottom sheet: a modal dialog, so focus stays inside and Esc closes it natively.
+ * Either way the caller returns focus to the tile it came from.
  */
 
-const PHONE = '(max-width: 759px)';
+const SHEET = '(max-width: 1023px)';
 const subscribe = (onChange: () => void) => {
-  const query = window.matchMedia(PHONE);
+  const query = window.matchMedia(SHEET);
   query.addEventListener('change', onChange);
   return () => query.removeEventListener('change', onChange);
 };
-const usePhone = () => useSyncExternalStore(subscribe, () => window.matchMedia(PHONE).matches, () => false);
+const useSheet = () => useSyncExternalStore(subscribe, () => window.matchMedia(SHEET).matches, () => false);
 
 const ICON: Record<Tone, IconName> = { safe: 'safe', 'safe-soft': 'safe', check: 'check', keep: 'keep' };
 
@@ -42,7 +43,7 @@ export function InspectPanel({
   /** Tile data for the weapons it builds. */
   find: (slug: string) => TileWeapon | undefined;
 }) {
-  const phone = usePhone();
+  const asSheet = useSheet();
   const titleId = useId();
   const { ready, arsenal } = useArsenal();
   const entries = toEngineArsenal(arsenal);
@@ -63,12 +64,12 @@ export function InspectPanel({
         })
     : [];
 
-  useScreenActions('inspect', phone ? [] : [{ id: 'inspect-close', keyName: 'Escape', label: 'Close the inspect panel', keyOnly: true, run: onClose }]);
+  useScreenActions('inspect', asSheet ? [] : [{ id: 'inspect-close', keyName: 'Escape', label: 'Close the inspect panel', keyOnly: true, run: onClose }]);
 
   const sheet = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (phone && sheet.current && !sheet.current.open) sheet.current.showModal();
-  }, [phone]);
+    if (asSheet && sheet.current && !sheet.current.open) sheet.current.showModal();
+  }, [asSheet]);
 
   const status = ready ? statusIn(arsenal, weapon.slug) : null;
   const body = (
@@ -76,7 +77,7 @@ export function InspectPanel({
       <div className="inspect__bar">
         <h2 id={titleId} className="inspect__title">
           <span className="sr-only">Inspecting </span>
-          {weapon.name}
+          <span translate="no">{weapon.name}</span>
         </h2>
         <button type="button" className="icon-button inspect__close" onClick={onClose} aria-label="Close" aria-keyshortcuts="Escape">
           <Icon name="close" />
@@ -96,6 +97,7 @@ export function InspectPanel({
           <Icon name={ICON[verdict.tone]} size={22} />
           <p className="inspect__headline">{verdict.headline}</p>
           <p className="inspect__reason">{verdict.summary}</p>
+          {verdict.mastery && <p className="inspect__reason">{verdict.mastery}</p>}
         </div>
       ) : (
         <p className="inspect__reason">
@@ -122,15 +124,16 @@ export function InspectPanel({
           </ul>
         </div>
       )}
-
-      <Link href={`/w/${weapon.slug}/`} className="inspect__open">
-        Open dossier
-        <Icon name="arrow-right" size={16} />
-      </Link>
     </>
   );
+  const open = (
+    <Link href={`/w/${weapon.slug}/`} className="inspect__open">
+      Open dossier
+      <Icon name="arrow-right" size={16} />
+    </Link>
+  );
 
-  if (phone) {
+  if (asSheet) {
     return (
       <dialog
         ref={sheet}
@@ -142,12 +145,14 @@ export function InspectPanel({
         }}
       >
         {body}
+        {open}
       </dialog>
     );
   }
   return (
     <section className="inspect shape shape--frame" aria-labelledby={titleId}>
-      {body}
+      <div className="inspect__body">{body}</div>
+      {open}
     </section>
   );
 }

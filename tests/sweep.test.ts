@@ -33,7 +33,7 @@ describe('slot sweep', () => {
 
   it('a weapon not mastered yet is kept, whatever it builds', () => {
     expect(reasons({ braton: { status: 'owned' } }).keep).toEqual([
-      ['braton', 'Not mastered yet. Level it to rank 30 first; the mastery stays after you sell it.'],
+      ['braton', 'Level it first, to rank 30: the mastery stays after you sell it.'],
     ]);
   });
 
@@ -45,6 +45,12 @@ describe('slot sweep', () => {
     expect(reasons({ bolto: { status: 'mastered' } }).keep).toEqual([
       ['bolto', 'Keep 3 for Akbolto and Hystrix.'],
     ]);
+  });
+
+  it('says how many copies to keep when only some are spare, and selling the rest leaves a Keep', () => {
+    const [item] = sweep(graph, { bolto: { status: 'mastered', qty: 5 } }).safe;
+    expect(item?.verdict).toMatchObject({ kind: 'safe', have: 5, keep: 3 });
+    expect(sweep(graph, { bolto: { status: 'mastered', qty: 3 } }).keep.map((i) => i.slug)).toEqual(['bolto']);
   });
 
   it('says so when a kept ingredient is not mastered either', () => {

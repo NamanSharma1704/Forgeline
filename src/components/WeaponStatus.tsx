@@ -19,7 +19,9 @@ export function WeaponStatus({
 }) {
   return (
     <div className="weapon-status">
-      <span className="weapon-status__label">Your {name}</span>
+      <span className="weapon-status__label">
+        Your <span translate="no">{name}</span>
+      </span>
       <div className="weapon-status__controls">
         <StatusPicker slug={slug} name={name} />
         {isIngredient && <QtyStepper slug={slug} name={name} />}

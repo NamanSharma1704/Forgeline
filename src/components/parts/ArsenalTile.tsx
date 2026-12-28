@@ -42,7 +42,9 @@ export function TileFace({
 }: { weapon: TileWeapon; size?: TileSize } & TileState) {
   return (
     <>
-      <span className="tile__nameplate">{weapon.name}</span>
+      <span className="tile__nameplate" translate="no">
+        {weapon.name}
+      </span>
       <span className="tile__mr">
         <span className="sr-only">, mastery rank </span>
         <span aria-hidden="true">MR </span>

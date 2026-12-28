@@ -9,12 +9,14 @@ import { Icon } from './Icon';
 
 export function FilterSearch({
   id,
+  name,
   label,
   value,
   placeholder,
   onChange,
 }: {
   id: string;
+  name: string;
   label: string;
   value: string;
   placeholder: string;
@@ -28,6 +30,7 @@ export function FilterSearch({
       <Icon name="search" size={16} />
       <input
         id={id}
+        name={name}
         type="text"
         value={value}
         placeholder={placeholder}
@@ -42,6 +45,7 @@ export function FilterSearch({
 /** A dropdown with a drawn chevron, lit cyan while `active`, so a filter in use is never missed. */
 export function FilterSelect({
   id,
+  name,
   label,
   value,
   active = false,
@@ -50,6 +54,7 @@ export function FilterSelect({
   children,
 }: {
   id: string;
+  name: string;
   label: string;
   value: string;
   /** Narrowing the list. A sort order is never active. */
@@ -66,7 +71,7 @@ export function FilterSelect({
       <label className="sr-only" htmlFor={id}>
         {label}
       </label>
-      <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+      <select id={id} name={name} value={value} onChange={(event) => onChange(event.target.value)}>
         {children}
       </select>
       <Icon name="chevron-down" size={16} className="filter-select__chevron" />

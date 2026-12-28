@@ -7,6 +7,9 @@ import { Icon } from './Icon';
 /**
  * How many copies of an ingredient the player holds. Only shown while it is held, because "keep 3,
  * you have 1" is the number that makes a Keep actionable (docs/spec-review.md gap 4).
+ *
+ * At a limit the button is aria-disabled, not disabled: disabling the button just pressed would drop
+ * keyboard focus.
  */
 export function QtyStepper({ slug, name }: { slug: string; name: string }) {
   const { ready, arsenal } = useArsenal();
@@ -22,8 +25,8 @@ export function QtyStepper({ slug, name }: { slug: string; name: string }) {
         type="button"
         className="qty__button"
         aria-label={`One fewer ${name}`}
-        disabled={qty <= 1}
-        onClick={() => arsenalActions.setQty(slug, qty - 1)}
+        aria-disabled={qty <= 1}
+        onClick={() => qty > 1 && arsenalActions.setQty(slug, qty - 1)}
       >
         <Icon name="minus" size={16} />
       </button>
@@ -34,8 +37,8 @@ export function QtyStepper({ slug, name }: { slug: string; name: string }) {
         type="button"
         className="qty__button"
         aria-label={`One more ${name}`}
-        disabled={qty >= MAX_QTY}
-        onClick={() => arsenalActions.setQty(slug, qty + 1)}
+        aria-disabled={qty >= MAX_QTY}
+        onClick={() => qty < MAX_QTY && arsenalActions.setQty(slug, qty + 1)}
       >
         <Icon name="plus" size={16} />
       </button>

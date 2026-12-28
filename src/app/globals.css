@@ -186,6 +186,9 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* No double-tap zoom: quick setup and the copies stepper are tapped several times in a row. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--focus) 22%, transparent);
 }
 
 body {
@@ -198,6 +201,7 @@ body {
   font-family: var(--font-body);
   font-size: var(--step-0);
   line-height: 1.5;
+  overflow-wrap: break-word;
   font-variant-numeric: tabular-nums;
   caret-color: var(--focus);
   -webkit-font-smoothing: antialiased;
@@ -256,7 +260,7 @@ kbd {
   width: 100%;
   max-width: calc(var(--container) + 2 * var(--gutter));
   margin: 0 auto;
-  padding: 0 var(--gutter);
+  padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left));
 }
 
 @media (max-width: 759px) {
@@ -898,7 +902,7 @@ main:focus {
     left: 0;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding: 0 4px env(safe-area-inset-bottom);
+    padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
     background: var(--header-bg);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
@@ -955,8 +959,8 @@ main:focus {
 .action-dock {
   position: fixed;
   z-index: var(--z-raised);
-  right: max(var(--gutter), calc((100% - var(--container)) / 2));
-  bottom: 16px;
+  right: max(var(--gutter), env(safe-area-inset-right), calc((100% - var(--container)) / 2));
+  bottom: max(16px, env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1330,6 +1334,12 @@ main:focus {
   padding: 4px;
   max-height: min(70vh, 480px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The overlay cannot scroll, so its list stops short of the foot of the screen: 128px is all above it. */
+.search-overlay .search__list {
+  max-height: min(480px, calc(88dvh - 128px));
 }
 
 .search__option {
@@ -1337,6 +1347,7 @@ main:focus {
   align-items: center;
   gap: 12px;
   padding: 6px 10px 6px 6px;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -1899,8 +1910,8 @@ main:focus {
 /* ------------------------------------------------------------------ weapon dossier */
 
 /*
- * The dossier (design plan 6): the Codex frame and name, the verdict, the ledger, field notes, the
- * player's status. Two columns from 1024 px (left 42%, the verdict on the right); one column below,
+ * The dossier (design plan 6): the Codex frame and name, the verdict, the player's status, the
+ * ledger, field notes. Two columns from 1024 px (left 42%, the verdict on the right); one column below,
  * where the verdict comes straight after the frame and name.
  */
 .dossier {
@@ -1909,9 +1920,9 @@ main:focus {
   grid-template-areas:
     'id'
     'verdict'
+    'own'
     'facts'
-    'notes'
-    'own';
+    'notes';
   gap: 24px;
 }
 
@@ -1952,9 +1963,9 @@ main:focus {
     grid-template-rows: auto auto auto 1fr;
     grid-template-areas:
       'id verdict'
+      'own verdict'
       'facts verdict'
-      'notes verdict'
-      'own verdict';
+      'notes verdict';
     column-gap: var(--space-8);
     row-gap: 20px;
     align-items: start;
@@ -2618,12 +2629,14 @@ a.variant-tab:hover {
   color: var(--text-2);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.button:disabled:hover {
+.button:disabled:hover,
+.button[aria-disabled='true']:hover {
   background-color: var(--surface-2);
   border-color: var(--edge);
   box-shadow: none;
@@ -2695,10 +2708,6 @@ a.variant-tab:hover {
   font-weight: 600;
 }
 
-.status-picker__option:focus-visible {
-  outline-offset: -2px;
-}
-
 .status-picker--small .status-picker__option {
   min-height: 32px;
   padding: 0 9px;
@@ -2728,11 +2737,11 @@ a.variant-tab:hover {
   cursor: pointer;
 }
 
-.qty__button:hover:not(:disabled) {
+.qty__button:hover:not([aria-disabled='true']) {
   border-color: var(--edge);
 }
 
-.qty__button:disabled {
+.qty__button[aria-disabled='true'] {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -2841,20 +2850,18 @@ a.variant-tab:hover {
 
 /* ------------------------------------------------------------------ my arsenal */
 
-/* The mastery header (design plan 10): three figures over a gold bar, and what the recipe weapons do. */
-.mastery-header {
-  margin-top: 24px;
-}
-
-.mastery-header__figures {
+/* The mastery figures sit in the screen's header (design plan 10); the gold bar runs under it. */
+.mastery-figures {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px 40px;
-  margin-bottom: 12px;
+  gap: 12px 28px;
 }
 
-.mastery-header .telemetry-figure {
+.mastery-figures .telemetry-figure {
   align-items: flex-start;
+}
+
+.screen-header + .progress {
+  margin-top: 20px;
 }
 
 .telemetry-figure__value small {
@@ -2863,15 +2870,9 @@ a.variant-tab:hover {
   font-weight: 500;
 }
 
-.mastery-header__note {
-  margin-top: 10px;
-  color: var(--text-2);
-  font-size: var(--step--1);
-}
-
 /*
- * Orbiter setup: quick setup and the starter weapons in one panel, open only while nothing is
- * marked (the component decides once).
+ * Orbiter setup: quick setup and the starter weapons in one panel. Open at the top while nothing is
+ * marked, closed at the foot of the screen after that (the component decides once a visit).
  */
 .setup-panel {
   --cut: var(--chamfer-md);
@@ -2887,6 +2888,10 @@ a.variant-tab:hover {
   padding: 0 18px;
   cursor: pointer;
   list-style: none;
+}
+
+.setup-panel__summary:hover :is(.setup-panel__state, .setup-panel__chevron) {
+  color: var(--text);
 }
 
 .setup-panel__summary::-webkit-details-marker {
@@ -2989,7 +2994,8 @@ a.variant-tab:hover {
   display: block;
   height: 100%;
   background: var(--gold);
-  transition: width 240ms var(--ease-out);
+  transform-origin: left;
+  transition: transform 240ms var(--ease-out);
 }
 
 .panel {
@@ -3171,6 +3177,14 @@ a.variant-tab:hover {
     box-shadow var(--dur-fast) var(--ease-out);
 }
 
+/* iOS zooms the page when a field under 16px takes focus. */
+@media (pointer: coarse) {
+  .filter-search input,
+  .filter-select select {
+    font-size: 1rem;
+  }
+}
+
 .filter-search input {
   padding: 0 12px 0 34px;
 }
@@ -3253,10 +3267,6 @@ a.variant-tab:hover {
   background: var(--selected);
   box-shadow: inset 0 0 0 1px var(--focus);
   color: var(--focus);
-}
-
-.slot-tab:focus-visible {
-  outline-offset: -2px;
 }
 
 /* The demand under an ingredient's nameplate: copies needed, Intermediate, what it builds. */
@@ -3370,13 +3380,13 @@ a.variant-tab:hover {
   color: var(--focus);
 }
 
-.view-toggle button:focus-visible {
-  outline-offset: -2px;
-}
-
 .result-count__clear {
   margin-left: 12px;
   color: var(--focus);
+}
+
+.result-count__setup {
+  float: right;
 }
 
 /*
@@ -3442,7 +3452,9 @@ a.variant-tab:hover {
   letter-spacing: 0.02em;
 }
 
-.setup__title:focus {
+.setup__title:focus,
+.scanner__outcome:focus,
+.blueprint-head__title:focus {
   outline: none;
 }
 
@@ -3523,8 +3535,9 @@ a.variant-tab:hover {
   font-weight: 600;
 }
 
+/* The dimmed cyan: the full one is the focus edge. */
 .setup-tile[data-status='owned'] {
-  --shape-edge: var(--focus);
+  --shape-edge: var(--border-cyan);
 }
 
 .setup-tile[data-status='owned'] .setup-tile__status {
@@ -3576,6 +3589,12 @@ a.variant-tab:hover {
   }
 }
 
+/* Focus scrolls clear of that bar. */
+.setup-tile,
+.scanner__review :is(input, button) {
+  scroll-margin-bottom: 84px;
+}
+
 .setup__close {
   margin-left: auto;
 }
@@ -3591,7 +3610,11 @@ a.variant-tab:hover {
   border-top: 1px solid var(--edge-soft);
 }
 
+/* All 621 weapons can be listed: rows off screen are not laid out. The clip margin is the focus ring's. */
 .arsenal-row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 65px;
+  overflow-clip-margin: 5px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -3611,6 +3634,10 @@ a.variant-tab:hover {
 .arsenal-row__name {
   display: block;
   font-weight: 600;
+}
+
+.arsenal-row__weapon:hover .arsenal-row__name {
+  text-decoration: underline;
 }
 
 .arsenal-row__meta {
@@ -3809,7 +3836,7 @@ a.variant-tab:hover {
   border-top: 1px solid var(--edge-subtle);
 }
 
-.scanner__summary {
+.scanner__outcome {
   font-weight: 600;
 }
 
@@ -3936,6 +3963,10 @@ a.variant-tab:hover {
 
 .scanner-more summary {
   cursor: pointer;
+}
+
+.scanner-more summary:hover {
+  color: var(--text);
 }
 
 .scanner-more__list {
@@ -4175,6 +4206,16 @@ a.variant-tab:hover {
   .update-bar {
     bottom: calc(68px + env(safe-area-inset-bottom));
   }
+
+  body:has(.action-dock) .update-bar {
+    bottom: calc(128px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 760px) {
+  body:has(.action-dock) .update-bar {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
 }
 
 /* ------------------------------------------------------------------ parts: the Arsenal tile */
@@ -4212,6 +4253,8 @@ a.variant-tab:hover {
 }
 
 .tile[role='option'] {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 164px;
   cursor: pointer;
 }
 
@@ -4249,6 +4292,11 @@ a.variant-tab:hover {
 
 .tile[data-status='sold'] .tile__art {
   opacity: 0.4;
+}
+
+/* Beside weapons the player holds, the ones they do not hold step back. */
+.tile-grid:has(> [data-status='owned'], > [data-status='mastered']) > [data-status='notOwned'] .tile__art {
+  opacity: 0.55;
 }
 
 /* The nameplate: a translucent strip along the bottom, the name in capitals, two lines at most. */
@@ -4300,8 +4348,8 @@ a.variant-tab:hover {
 }
 
 .tile__owned-mark {
-  width: 7px;
-  height: 7px;
+  width: 10px;
+  height: 10px;
   background: var(--focus);
   transform: rotate(45deg);
 }
@@ -4543,18 +4591,60 @@ a.variant-tab:hover {
 .inspect-layout {
   display: grid;
   align-items: start;
-  gap: 20px;
+  gap: 12px 20px;
+  margin-top: 10px;
 }
 
-@media (min-width: 760px) {
-  .inspect-layout[data-inspecting] {
-    grid-template-columns: minmax(0, 1fr) 300px;
-  }
+/* The key to the tiles' marks: a line above the grid, or what holds the panel's place beside it. */
+.inspect-hint {
+  color: var(--text-2);
+  font-size: var(--step--1);
 }
 
+.inspect-hint__text {
+  display: none;
+}
+
+.inspect-hint__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inspect-hint__marks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The panel's column stays open whether or not a tile is selected, so the grid never reflows. */
 @media (min-width: 1024px) {
-  .inspect-layout[data-inspecting] {
+  .inspect-layout {
     grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .inspect-layout .tile-grid {
+    grid-area: 1 / 1;
+  }
+
+  .inspect-hint {
+    grid-area: 1 / 2;
+    position: sticky;
+    top: 72px;
+    padding: 16px;
+    border: 1px solid var(--border-hairline);
+  }
+
+  .inspect-hint__text {
+    display: block;
+    margin-bottom: 14px;
+  }
+
+  .inspect-layout[data-inspecting] .inspect-hint {
+    display: none;
   }
 }
 
@@ -4572,10 +4662,23 @@ a.variant-tab:hover {
   padding: 16px;
 }
 
-@media (min-width: 760px) {
+@media (min-width: 1024px) {
   .inspect {
     position: sticky;
     top: 72px;
+    grid-template-rows: minmax(0, 1fr) auto;
+    max-height: calc(100dvh - 88px);
+  }
+
+  /* Scrolls inside the frame, with room round its edges for focus rings. */
+  .inspect__body {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+    margin: -8px;
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
@@ -4693,14 +4796,15 @@ a.variant-tab:hover {
   border-color: var(--focus);
 }
 
-/* Phones: a bottom sheet over a dimmed screen. */
+/* Phones and tablets: a bottom sheet over a dimmed screen. */
 .inspect--sheet {
   width: 100%;
-  max-width: none;
+  max-width: 560px;
   max-height: 86vh;
-  margin: auto 0 0;
+  margin: auto auto 0;
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
   overflow: auto;
+  overscroll-behavior: contain;
   border: 0;
   border-top: 1px solid var(--border-orokin);
   background: var(--surface-1);
@@ -4853,6 +4957,7 @@ a.variant-tab:hover {
 
 /* Panels that scroll inside the page take a slimmer rail on their own surface. */
 .search__list::-webkit-scrollbar,
+.inspect__body::-webkit-scrollbar,
 .tree-scroll::-webkit-scrollbar,
 .table-wrap::-webkit-scrollbar {
   width: 8px;
@@ -4860,6 +4965,7 @@ a.variant-tab:hover {
 }
 
 .search__list::-webkit-scrollbar-track,
+.inspect__body::-webkit-scrollbar-track,
 .tree-scroll::-webkit-scrollbar-track,
 .table-wrap::-webkit-scrollbar-track {
   background: transparent;
@@ -4867,6 +4973,7 @@ a.variant-tab:hover {
 }
 
 .search__list::-webkit-scrollbar-thumb,
+.inspect__body::-webkit-scrollbar-thumb,
 .tree-scroll::-webkit-scrollbar-thumb,
 .table-wrap::-webkit-scrollbar-thumb {
   min-height: 24px;
@@ -4879,6 +4986,7 @@ a.variant-tab:hover {
   }
 
   .search__list,
+  .inspect__body,
   .tree-scroll,
   .table-wrap {
     scrollbar-width: thin;

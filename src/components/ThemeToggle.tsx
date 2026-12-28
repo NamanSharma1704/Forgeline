@@ -4,6 +4,20 @@ import { useLayoutEffect } from 'react';
 import { Icon } from './Icon';
 import { THEME_STORAGE_KEY } from './theme';
 
+/** Sets the theme, and matches the phone browser's own bar to the page. */
+function applyTheme(theme: string) {
+  document.documentElement.dataset.theme = theme;
+  // Our own tag, first in <head>: browsers use the first, and React may re-create the one it owns.
+  let meta = document.querySelector<HTMLMetaElement>('meta[data-theme-color]');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.dataset.themeColor = '';
+    document.head.prepend(meta);
+  }
+  meta.content = getComputedStyle(document.body).backgroundColor;
+}
+
 /**
  * Spec 5.10: dark by default, with a light option.
  *
@@ -16,7 +30,7 @@ export function ThemeToggle() {
   useLayoutEffect(() => {
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+      if (saved === 'light' || saved === 'dark') applyTheme(saved);
     } catch {
       // Storage can be blocked; the default theme still works.
     }
@@ -24,7 +38,7 @@ export function ThemeToggle() {
 
   const toggle = () => {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-    document.documentElement.dataset.theme = next;
+    applyTheme(next);
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {

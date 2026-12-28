@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { favouriteIn, statusIn } from '@/store/arsenal';
 import { useArsenal } from '@/store/useArsenal';
+import { Icon } from '../Icon';
 import { TileFace, tileAttributes, type TileWeapon } from './ArsenalTile';
 import { InspectPanel } from './InspectPanel';
 
@@ -13,6 +14,12 @@ import { InspectPanel } from './InspectPanel';
  * click on the selected tile, or Enter, opens its dossier. Home and End jump to the ends; Space
  * selects without moving. Only one tile is in the tab order at a time (a roving tab stop), so Tab
  * leaves the grid in one press. Closing the panel puts focus back on the tile it came from.
+ *
+ * Until one is selected, a hint and the key to the tiles' marks hold the panel's place on a wide
+ * screen: a grid that narrowed on selection would move the tile from under the pointer, and the
+ * second click would land on another weapon. On smaller screens the key is a line above the grid.
+ *
+ * Each tile is a link, so Ctrl+click and middle-click open the dossier in a new tab.
  */
 export function TileGrid({
   weapons,
@@ -31,8 +38,10 @@ export function TileGrid({
   const { ready, arsenal } = useArsenal();
   const [selected, setSelected] = useState<string | null>(null);
   const [stop, setStop] = useState<string | null>(weapons[0]?.slug ?? null);
-  const tiles = useRef(new Map<string, HTMLDivElement>());
+  const tiles = useRef(new Map<string, HTMLAnchorElement>());
   const current = useRef<string | null>(null);
+  // A filter can hide the tile that held the tab stop: the first tile takes it, or Tab skips the grid.
+  const tabStop = weapons.some((weapon) => weapon.slug === stop) ? stop : weapons[0]?.slug;
 
   const select = (slug: string) => {
     current.current = slug;
@@ -57,7 +66,7 @@ export function TileGrid({
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    const index = weapons.findIndex((weapon) => weapon.slug === stop);
+    const index = weapons.findIndex((weapon) => weapon.slug === tabStop);
     if (index < 0) return;
     const last = weapons.length - 1;
     let next: number;
@@ -104,6 +113,27 @@ export function TileGrid({
 
   return (
     <div className="inspect-layout" data-inspecting={inspected ? '' : undefined}>
+      <div className="inspect-hint">
+        <p className="inspect-hint__text">Select a weapon to see its verdict and set its status.</p>
+        <ul className="inspect-hint__marks" aria-label="Marks on the tiles">
+          <li>
+            <span className="tile__owned-mark" aria-hidden="true" />
+            Owned
+          </li>
+          <li>
+            <span className="tile__laurel">
+              <Icon name="laurel" size={16} />
+            </span>
+            Mastered
+          </li>
+          <li>
+            <span className="tile__star">
+              <Icon name="star" size={14} />
+            </span>
+            Favourite
+          </li>
+        </ul>
+      </div>
       <div role="listbox" aria-label={label} className="tile-grid" onKeyDown={onKeyDown}>
         {weapons.map((weapon) => {
           const status = ready ? statusIn(arsenal, weapon.slug) : null;
@@ -113,23 +143,29 @@ export function TileGrid({
             count: ready ? arsenal.entries[weapon.slug]?.qty : undefined,
           };
           return (
-            <div
+            <a
               key={weapon.slug}
+              href={`/w/${weapon.slug}/`}
               ref={(element) => {
                 if (element) tiles.current.set(weapon.slug, element);
                 else tiles.current.delete(weapon.slug);
               }}
               role="option"
               aria-selected={selected === weapon.slug}
-              tabIndex={weapon.slug === stop ? 0 : -1}
+              tabIndex={weapon.slug === tabStop ? 0 : -1}
               className="tile shape shape--frame"
               {...tileAttributes('medium', state)}
               onFocus={() => setStop(weapon.slug)}
-              onClick={() => (selected === weapon.slug ? open(weapon.slug) : select(weapon.slug))}
+              onClick={(event) => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                event.preventDefault();
+                if (selected === weapon.slug) open(weapon.slug);
+                else select(weapon.slug);
+              }}
             >
               <TileFace weapon={weapon} {...state} />
               {extra && <span className="tile__extra">{extra(weapon)}</span>}
-            </div>
+            </a>
           );
         })}
       </div>

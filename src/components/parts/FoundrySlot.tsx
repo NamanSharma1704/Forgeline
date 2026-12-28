@@ -37,7 +37,9 @@ export function FoundrySlot({
       <span className="foundry-slot__well">
         {art ? <WeaponArt weapon={art} decorative /> : <Icon name={icon} size={22} />}
       </span>
-      <span className="foundry-slot__name">{name}</span>
+      <span className="foundry-slot__name" translate="no">
+        {name}
+      </span>
       {tag && <span className="foundry-slot__tag">{tag}</span>}
       <span className="foundry-slot__count">
         <span aria-hidden="true">{have === undefined ? `×${count(need)}` : `${count(have)}/${count(need)}`}</span>

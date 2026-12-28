@@ -9,6 +9,7 @@ import { SearchOverlay } from '@/components/shell/SearchOverlay';
 import { THEME_SCRIPT } from '@/components/theme';
 import { COPYRIGHT_YEAR, SITE_URL, shareMetadata } from '@/data/site';
 import { allWeapons, weaponIndex } from '@/data/weapons';
+import { day } from '@/format/date';
 import './globals.css';
 
 // Self-hosted at build time by next/font, so no request leaves for a font service at runtime.
@@ -66,6 +67,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  // Lets env(safe-area-inset-*) report the notch and home bar; without it they read 0.
+  viewportFit: 'cover',
+  // The dark ground. ThemeToggle puts the light one ahead of it.
   themeColor: '#090b0e',
 };
 
@@ -81,7 +85,7 @@ function StatusStrip() {
         <span>&copy; {COPYRIGHT_YEAR} Forgeline</span>
         <span>
           Data <code>@wfcd/items</code> {weaponIndex.sourceVersion},{' '}
-          <time dateTime={weaponIndex.generatedAt}>{weaponIndex.generatedAt.slice(0, 10)}</time>
+          <time dateTime={weaponIndex.generatedAt}>{day(weaponIndex.generatedAt)}</time>
         </span>
         <span>Fan-made, not affiliated with Digital Extremes</span>
         <Link href="/about/">About</Link>
