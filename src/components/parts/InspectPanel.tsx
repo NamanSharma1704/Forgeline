@@ -14,7 +14,7 @@ import { ArsenalTile, type TileWeapon } from './ArsenalTile';
 
 /**
  * Select, then inspect (design plan 11.6): the panel that opens beside a grid when a tile is
- * selected. The weapon's large tile, its verdict and reason, its status and favourite, what it
+ * selected. The weapon's verdict and reason first, then its status and favourite, its picture, what it
  * builds, and the way into its full dossier, all without leaving the grid.
  *
  * On a wide screen it is a labelled region beside the grid, never taller than the window: its details
@@ -84,15 +84,6 @@ export function InspectPanel({
         </button>
       </div>
 
-      <ArsenalTile
-        weapon={weapon}
-        size="large"
-        named={false}
-        status={status}
-        favourite={ready && favouriteIn(arsenal, weapon.slug)}
-        count={ready ? arsenal.entries[weapon.slug]?.qty : undefined}
-      />
-
       {verdict ? (
         <div className="inspect__verdict" data-tone={verdict.tone}>
           <Icon name={ICON[verdict.tone]} size={22} />
@@ -110,6 +101,15 @@ export function InspectPanel({
         <StatusPicker slug={weapon.slug} name={weapon.name} size="small" />
         <FavouriteToggle slug={weapon.slug} name={weapon.name} />
       </div>
+
+      <ArsenalTile
+        weapon={weapon}
+        size="large"
+        named={false}
+        status={status}
+        favourite={ready && favouriteIn(arsenal, weapon.slug)}
+        count={ready ? arsenal.entries[weapon.slug]?.qty : undefined}
+      />
 
       {builds.length > 0 && (
         <div>

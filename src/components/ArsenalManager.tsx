@@ -391,7 +391,7 @@ export function ArsenalManager({
 
       {setupOpen ? <QuickSetup rows={recipeRows} onClose={() => setSetupOpen(false)} /> : !returning && setup}
 
-      <div className="arsenal-filters">
+      <div className="arsenal-filters filter-frame">
         <div className="scope-tabs" role="group" aria-label="Which weapons">
           {(['recipe', 'ingredients', 'all'] as Scope[]).map((candidate) => (
             <button

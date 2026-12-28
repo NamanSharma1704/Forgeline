@@ -119,74 +119,76 @@ export function IngredientIndex({
   return (
     <>
       {follow}
-      <div className="filter-bar index-filters">
-        <FilterSearch
-          id={`${id}-text`}
-          name="q"
-          label="Filter by weapon, or by what it builds"
-          value={text}
-          placeholder="Weapon or what it builds…"
-          onChange={(q) => setParams({ q })}
-        />
-        <SlotTabs slots={slots} value={slot} onChange={(next) => setParams({ slot: next === 'all' ? null : next })} />
-        {variants.length > 1 && (
+      <div className="index-frame filter-frame">
+        <div className="filter-bar index-filters">
+          <FilterSearch
+            id={`${id}-text`}
+            name="q"
+            label="Filter by weapon, or by what it builds"
+            value={text}
+            placeholder="Weapon or what it builds…"
+            onChange={(q) => setParams({ q })}
+          />
+          <SlotTabs slots={slots} value={slot} onChange={(next) => setParams({ slot: next === 'all' ? null : next })} />
+          {variants.length > 1 && (
+            <FilterSelect
+              id={`${id}-variant`}
+              name="variant"
+              label="Variant"
+              value={variant}
+              active={variant !== 'all'}
+              onChange={(value) => setParams({ variant: value === 'all' ? null : value })}
+            >
+              <option value="all">Any variant</option>
+              {variants.map(({ variant: candidate, count }) => (
+                <option key={candidate} value={candidate}>
+                  {VARIANT_LABEL[candidate]} ({count})
+                </option>
+              ))}
+            </FilterSelect>
+          )}
+          <FilterToggle pressed={mine} onToggle={() => setParams({ mine: mine ? null : '1' })}>
+            Only ones I own
+          </FilterToggle>
           <FilterSelect
-            id={`${id}-variant`}
-            name="variant"
-            label="Variant"
-            value={variant}
-            active={variant !== 'all'}
-            onChange={(value) => setParams({ variant: value === 'all' ? null : value })}
+            id={`${id}-sort`}
+            name="sort"
+            label="Sort order"
+            value={sort}
+            className="filter-bar__sort"
+            onChange={(value) => setParams({ sort: value === 'name' ? null : value })}
           >
-            <option value="all">Any variant</option>
-            {variants.map(({ variant: candidate, count }) => (
-              <option key={candidate} value={candidate}>
-                {VARIANT_LABEL[candidate]} ({count})
+            {(Object.keys(SORT_LABEL) as SortKey[]).map((key) => (
+              <option key={key} value={key}>
+                {SORT_LABEL[key]}
               </option>
             ))}
           </FilterSelect>
-        )}
-        <FilterToggle pressed={mine} onToggle={() => setParams({ mine: mine ? null : '1' })}>
-          Only ones I own
-        </FilterToggle>
-        <FilterSelect
-          id={`${id}-sort`}
-          name="sort"
-          label="Sort order"
-          value={sort}
-          className="filter-bar__sort"
-          onChange={(value) => setParams({ sort: value === 'name' ? null : value })}
-        >
-          {(Object.keys(SORT_LABEL) as SortKey[]).map((key) => (
-            <option key={key} value={key}>
-              {SORT_LABEL[key]}
-            </option>
-          ))}
-        </FilterSelect>
-        <div className="view-toggle" role="group" aria-label="View">
-          <button type="button" aria-pressed={view === 'grid'} onClick={() => setView('grid')} title="Grid" aria-keyshortcuts="G">
-            <Icon name="grid" size={18} label="Grid" />
-            <kbd className="keycap" aria-hidden="true">G</kbd>
-          </button>
-          <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')} title="List" aria-keyshortcuts="L">
-            <Icon name="list" size={18} label="List" />
-            <kbd className="keycap" aria-hidden="true">L</kbd>
-          </button>
+          <div className="view-toggle" role="group" aria-label="View">
+            <button type="button" aria-pressed={view === 'grid'} onClick={() => setView('grid')} title="Grid" aria-keyshortcuts="G">
+              <Icon name="grid" size={18} label="Grid" />
+              <kbd className="keycap" aria-hidden="true">G</kbd>
+            </button>
+            <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')} title="List" aria-keyshortcuts="L">
+              <Icon name="list" size={18} label="List" />
+              <kbd className="keycap" aria-hidden="true">L</kbd>
+            </button>
+          </div>
         </div>
-      </div>
 
-      <p className="result-count">
-        <span role="status" aria-live="polite">
-          {visible.length === rows.length
-            ? `All ${rows.length} ingredient weapons`
-            : `${visible.length} of ${rows.length} ingredient weapons`}
-        </span>
-        {filtered && visible.length > 0 && (
-          <button type="button" className="link-button result-count__clear" onClick={reset}>
-            Clear filters
-          </button>
-        )}
-      </p>
+        <p className="result-count">
+          <span role="status" aria-live="polite">
+            {visible.length === rows.length
+              ? `All ${rows.length} ingredient weapons`
+              : `${visible.length} of ${rows.length} ingredient weapons`}
+          </span>
+          {filtered && visible.length > 0 && (
+            <button type="button" className="link-button result-count__clear" onClick={reset}>
+              Clear filters
+            </button>
+          )}
+        </p>
+      </div>
 
       {visible.length > 0 && view === 'grid' ? (
         <TileGrid

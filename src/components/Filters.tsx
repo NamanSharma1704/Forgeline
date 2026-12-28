@@ -99,7 +99,8 @@ export function FilterToggle({
 /**
  * The slot filter as the game's Arsenal picks a category: one drawn icon per slot in a compact
  * segmented control, All first (design plan 7 and 10). Each icon carries its slot's name for
- * assistive technology and as a tooltip; the pressed one is lit cyan, as active filters are.
+ * assistive technology and as a tooltip; the pressed one is lit cyan, as active filters are, and
+ * says its name, as the game's does.
  */
 export function SlotTabs({
   slots,
@@ -125,6 +126,11 @@ export function SlotTabs({
           title={SLOT_LABEL[slot]}
         >
           <Icon name={slot} size={20} label={SLOT_LABEL[slot]} />
+          {value === slot && (
+            <span className="slot-tab__word" aria-hidden="true">
+              {SLOT_LABEL[slot]}
+            </span>
+          )}
         </button>
       ))}
     </div>

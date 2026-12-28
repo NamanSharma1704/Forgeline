@@ -819,6 +819,79 @@ main:focus {
   margin-left: auto;
 }
 
+.filter-frame {
+  padding-top: 16px;
+}
+
+/*
+ * The frame that stays (immersion plan 5.1): on a wide enough, tall enough window the title line and
+ * the filters stick under the top bar and only the weapons move, as in the game's menus. The page
+ * itself still scrolls, so Back, find-in-page and the keyboard behave as on any page. Quick setup and
+ * the scanner get the whole screen, so the frame lets go while one is open.
+ *
+ * Heights are fixed because each part sticks below the last: 49 px of top bar, then 58, then the
+ * filters (102 px on My Arsenal, 84 on Ingredients).
+ */
+@media (min-width: 1180px) and (min-height: 700px) {
+  main:has(.screen-header) {
+    padding-top: 0;
+  }
+
+  .screen-header {
+    height: 58px;
+    padding-bottom: 5px;
+  }
+
+  .screen-header .telemetry-figure {
+    gap: 4px;
+  }
+
+  .filter-frame {
+    padding: 8px 0;
+  }
+
+  .filter-frame .filter-bar {
+    flex-wrap: nowrap;
+  }
+
+  body:not(:has(:is(.setup, .scanner))) :is(.screen-header, .filter-frame) {
+    position: sticky;
+    z-index: 5;
+    top: 49px;
+    /* Solid from edge to edge of the window, without widening the page. */
+    background: var(--bg);
+    box-shadow: 0 0 0 100vmax var(--bg);
+    clip-path: inset(0 -100vmax);
+  }
+
+  body:not(:has(:is(.setup, .scanner))) .filter-frame {
+    top: 107px;
+  }
+
+  /* Whatever takes focus stops clear of the frame. */
+  html:has(.screen-header) {
+    scroll-padding-top: 119px;
+  }
+
+  html:has(.index-frame) {
+    scroll-padding-top: 201px;
+  }
+
+  html:has(.arsenal-filters) {
+    scroll-padding-top: 219px;
+  }
+
+  .index-frame ~ .inspect-layout {
+    --frame: 191px;
+    margin-top: 0;
+  }
+
+  .arsenal-filters ~ .inspect-layout {
+    --frame: 209px;
+    margin-top: 0;
+  }
+}
+
 /* Between a phone and a desktop: title and figures on one line, the context under them. */
 @media (min-width: 760px) and (max-width: 1179px) {
   .screen-header__context {
@@ -3062,10 +3135,6 @@ a.variant-tab:hover {
  * lights up only while it is narrowing the list. My Arsenal puts its collections above it as
  * underline tabs.
  */
-.arsenal-filters {
-  margin-top: 16px;
-}
-
 /* On a wide screen the count shares the collections' line, so the weapons start sooner. */
 @media (min-width: 1024px) {
   .arsenal-filters {
@@ -3249,8 +3318,8 @@ a.variant-tab:hover {
 }
 
 /* The Ingredient Index has no tabs above its bar, so the bar takes the section's spacing. */
-.index-filters {
-  margin-top: 16px;
+.filter-frame > .index-filters {
+  margin-top: 0;
 }
 
 /* The slot filter: one drawn icon per slot in a segmented control, All first. */
@@ -3260,8 +3329,10 @@ a.variant-tab:hover {
 }
 
 .slot-tab {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   min-width: 40px;
   height: 36px;
   padding: 0 8px;
@@ -3427,6 +3498,11 @@ a.variant-tab:hover {
 
   .filter-bar .slot-tab {
     flex: 1;
+  }
+
+  /* No room for the word in a seventh of the row. */
+  .slot-tab__word {
+    display: none;
   }
 
   .filter-bar .filter-select,
@@ -3921,11 +3997,45 @@ a.variant-tab:hover {
 /* ------------------------------------------------------------------ slot sweep */
 
 /*
- * The inventory sell screen (design plan 8): the inventory bar, then Safe to sell, Keep and
- * Protected favourites as grids of tiles, each with its reason; safe tiles carry Mark sold.
+ * The game's Inventory / Sell screen (immersion plan 5.3): Safe to sell, Keep and Protected favourites
+ * as grids of tiles, each with its reason, safe ones with Mark sold; and beside them, always in view on
+ * a wide screen, the totals and the way to take the last sale back.
  */
+@media (min-width: 1024px) {
+  .sweep-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+    column-gap: 20px;
+  }
+
+  .sweep-layout > .sweep {
+    grid-column: 1;
+  }
+
+  .sweep-layout > .inventory-bar {
+    grid-area: 1 / 2 / span 3;
+    position: sticky;
+    top: 119px;
+  }
+
+  .sweep-layout > .inventory-bar + .sweep {
+    margin-top: 20px;
+  }
+
+  .sweep-layout .inventory-bar__legend {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .sweep-layout .inventory-bar__legend strong {
+    margin-left: auto;
+  }
+}
+
 .inventory-bar {
-  margin-top: 24px;
+  margin-top: 20px;
   padding: 18px 20px;
   border: 1px solid var(--border-hairline);
   background: var(--surface-1);
@@ -3987,12 +4097,17 @@ a.variant-tab:hover {
   color: var(--text-2);
 }
 
+.inventory-bar__legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .inventory-bar__legend li::before {
   content: '';
   display: inline-block;
   width: 7px;
   height: 7px;
-  margin-right: 8px;
   transform: rotate(45deg);
 }
 
@@ -4010,6 +4125,26 @@ a.variant-tab:hover {
 
 .inventory-bar__legend strong {
   color: var(--text);
+}
+
+/* The last sale. On narrower screens the action bar has Undo, always within reach of the thumb. */
+.inventory-bar__undo {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .inventory-bar__undo {
+    display: grid;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-hairline);
+    font-size: var(--step--1);
+  }
+
+  .dock-action[data-action='undo'] {
+    display: none;
+  }
 }
 
 .sweep__title .icon {
@@ -4039,8 +4174,8 @@ a.variant-tab:hover {
 
 .sweep-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -4091,6 +4226,11 @@ a.variant-tab:hover {
 
 .sweep-card__sell:focus-visible {
   outline-offset: -2px;
+}
+
+/* S sells the card the focus is on, so only that card shows the key. */
+.sweep-card:not(:focus-within) .sweep-card__sell .keycap {
+  display: none;
 }
 
 .sweep-card__lock {
@@ -4585,7 +4725,7 @@ button.tile {
   .inspect-hint {
     grid-area: 1 / 2;
     position: sticky;
-    top: 60px;
+    top: var(--frame, 60px);
     padding: 16px;
     border: 1px solid var(--border-hairline);
   }
@@ -4616,10 +4756,10 @@ button.tile {
 @media (min-width: 1024px) {
   .inspect {
     position: sticky;
-    top: 60px;
+    top: var(--frame, 60px);
     grid-template-rows: minmax(0, 1fr) auto;
-    /* Clear of the top bar and of the action bar. */
-    max-height: calc(100dvh - 132px);
+    /* Clear of the frame above and of the action bar below. */
+    max-height: calc(100dvh - var(--frame, 60px) - 72px);
   }
 
   /* Scrolls inside the frame, with room round its edges for focus rings. */

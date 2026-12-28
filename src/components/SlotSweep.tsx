@@ -13,11 +13,12 @@ import { useScreenActions } from './shell/actions';
 /**
  * The slot sweep (spec 5.5) as the game's inventory sell screen (design plan 8): every weapon the
  * player holds, sorted by the engine into Safe to sell, Keep and Protected favourites, each a tile
- * with its one-line reason. Above them, the inventory bar: how many slots can be freed, and the
- * split as one segmented meter.
+ * with its one-line reason. Beside them (above them on a narrow screen), the totals, the split as one
+ * segmented meter, and the last sale with its Undo.
  *
  * Mark sold is one click (or S on the focused tile), with no confirmation, because it can be undone:
- * for ten seconds the action bar offers Undo (U), which puts back the weapon's status and copies.
+ * for ten seconds the panel, or the action bar on a narrow screen, offers Undo (U), which puts back
+ * the weapon's status and copies.
  * Where recipes still need some of the copies held, only the spare ones are sold.
  * Favourites cannot be sold from here. Runs entirely in the browser over the stored arsenal.
  */
@@ -29,6 +30,8 @@ interface Sold {
   readonly name: string;
   readonly status: 'owned' | 'mastered';
   readonly qty: number;
+  /** "Marked 2 Bolto sold." */
+  readonly done: string;
 }
 
 export function SlotSweep() {
@@ -55,8 +58,9 @@ export function SlotSweep() {
       const next = buttons[buttons.findIndex((button) => button.dataset.sell === slug) + 1];
       if (keep > 0) arsenalActions.setQty(slug, keep);
       else arsenalActions.setStatus(slug, 'sold');
-      setSold({ slug, name, status: before, qty });
-      setSaid(`Marked ${keep > 0 ? `${qty - keep} ` : ''}${name} sold. Undo with U.`);
+      const done = `Marked ${keep > 0 ? `${qty - keep} ` : ''}${name} sold.`;
+      setSold({ slug, name, status: before, qty, done });
+      setSaid(`${done} Undo with U.`);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setSold(null), UNDO_FOR);
       requestAnimationFrame(() => (next ?? list.current?.querySelector<HTMLElement>('h2'))?.focus());
@@ -198,11 +202,11 @@ export function SlotSweep() {
   ];
 
   return (
-    <div ref={list}>
+    <div ref={list} className="sweep-layout">
       {announcer}
       <section className="inventory-bar" aria-label="Your inventory">
         <p className="inventory-bar__readout">
-          <strong>{result.safe.length}</strong> {result.safe.length === 1 ? 'weapon slot' : 'weapon slots'} freeable
+          <strong>{result.safe.length}</strong> {result.safe.length === 1 ? 'weapon' : 'weapons'} can go
           <span className="inventory-bar__held">of {heldCount} held</span>
         </p>
         <div
@@ -221,6 +225,17 @@ export function SlotSweep() {
             </li>
           ))}
         </ul>
+        {sold && (
+          <div className="inventory-bar__undo">
+            <p translate="no">{sold.done}</p>
+            <button type="button" className="button button--main" onClick={undo} aria-keyshortcuts="U">
+              Undo
+              <kbd className="keycap" aria-hidden="true">
+                U
+              </kbd>
+            </button>
+          </div>
+        )}
       </section>
 
       {sections.map(({ kind, title, icon, items, empty }) => (

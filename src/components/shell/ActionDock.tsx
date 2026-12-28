@@ -118,11 +118,11 @@ export function ActionDock() {
             .join(' ');
           const shortcut = action.keyName ? keyAria(action.keyName) : undefined;
           return action.href && !action.run ? (
-            <Link key={action.id} href={action.href} className={className} aria-keyshortcuts={shortcut}>
+            <Link key={action.id} href={action.href} className={className} data-action={action.id} aria-keyshortcuts={shortcut}>
               {body}
             </Link>
           ) : (
-            <button key={action.id} type="button" className={className} onClick={() => run(action)} aria-keyshortcuts={shortcut}>
+            <button key={action.id} type="button" className={className} data-action={action.id} onClick={() => run(action)} aria-keyshortcuts={shortcut}>
               {body}
             </button>
           );

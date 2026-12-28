@@ -76,12 +76,12 @@ export function QuickSetup({ rows, onClose }: { rows: readonly ArsenalRow[]; onC
       <div
         className="progress"
         role="progressbar"
-        aria-label="Quick setup steps"
+        aria-label="Weapons marked"
         aria-valuemin={0}
-        aria-valuemax={steps.length}
-        aria-valuenow={step}
+        aria-valuemax={rows.length}
+        aria-valuenow={marked}
       >
-        <span className="progress__fill" style={{ transform: `scaleX(${step / steps.length})` }} />
+        <span className="progress__fill" style={{ transform: `scaleX(${marked / rows.length})` }} />
       </div>
 
       <p className="setup__help">
