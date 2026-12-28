@@ -8,6 +8,8 @@ export interface RecipeFileEntry {
   readonly materials?: readonly Material[];
   /** Foundry time for one build, in seconds. */
   readonly buildTime?: number;
+  /** Credits per build. */
+  readonly buildPrice?: number;
 }
 
 export type RecipeFile = Readonly<Record<string, RecipeFileEntry>>;

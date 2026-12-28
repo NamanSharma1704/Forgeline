@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { RecipeSummary } from '@/data/recipe';
 import type { RecipeFile } from '@/data/recipe-file';
 import { DECAYING_RESOURCES, RARE_RESOURCES } from '@/data/resources';
-import { foundryTime, planBuild, totalResources, type PlanLine } from '@/engine';
+import { foundryTime, heldCount, listOf, planBuild, totalResources, type PlanLine } from '@/engine';
 import { toEngineArsenal } from '@/store/arsenal';
 import { useArsenal } from '@/store/useArsenal';
 import { useRecipeGraph } from '@/store/useRecipeGraph';
@@ -16,17 +16,18 @@ import { FoundrySlot } from './parts/FoundrySlot';
 import { LiveTile } from './parts/LiveTile';
 import { RecipeSlots } from './parts/RecipeSlots';
 import { QtyStepper } from './QtyStepper';
-import { Telemetry } from './shell/ScreenHeader';
+import { ScreenHeader, Telemetry } from './shell/ScreenHeader';
 import { StatusPicker } from './StatusPicker';
 import { longTime, shortTime } from '@/format/time';
 import { WeaponSearch } from './WeaponSearch';
 
 /**
- * The build planner (spec 5.6) as the Foundry (design plan 9): pick a weapon you want, and see
- * every weapon needed down the whole chain as a queue of stage trays. A blueprint header with the
- * target's tile and its Foundry times; each stage a tray of blueprint cards, each with the weapon's
- * tile, its build time, the player's status and copies for it, and what that step takes as Foundry
- * slots; then the materials for everything left, as slots too. Marking what you get shrinks the
+ * The build planner (spec 5.6) as the Foundry (immersion plan 5.5): pick a weapon you want, and see
+ * every weapon needed down the whole chain as a wall of blueprint cards, two across, in the order to
+ * start them. The title line holds the target, its Foundry times and its credits; each card the
+ * weapon's picture, the player's status and copies for it, what that step takes as Foundry slots, and
+ * along its foot the credits, the time and what it waits for. Then every weapon in the chain, and the
+ * materials for everything left. Marking what you get shrinks the
  * plan as you go. The target lives in the URL (?w=akjagara), so a plan can be bookmarked or shared.
  */
 
@@ -51,7 +52,7 @@ export function BuildPlanner() {
 
   // Choosing a weapon clears the search or removes the suggestion that had focus: the plan's title
   // takes it, which also reads out what is now on screen.
-  const title = useRef<HTMLHeadingElement>(null);
+  const title = useRef<HTMLSpanElement>(null);
   const chosen = useRef(false);
   const choose = (slug: string) => {
     if (slug === target) title.current?.focus();
@@ -80,6 +81,14 @@ export function BuildPlanner() {
   }, [plan]);
 
   const name = (slug: string) => graph?.get(slug).name ?? slug;
+  const held = plan ? heldCount(entries, plan.target) : 0;
+  const creditsFor = (step: PlanLine) => (recipes?.[step.slug]?.buildPrice ?? 0) * step.toMake;
+  const credits = plan?.steps.reduce((sum, step) => sum + creditsFor(step), 0) ?? 0;
+  /** The weapons this step uses that are still to be made. */
+  const waitsFor = (step: PlanLine) =>
+    (graph?.get(step.slug).madeFrom ?? [])
+      .filter((edge) => plan?.steps.some((other) => other.slug === edge.slug))
+      .map((edge) => name(edge.slug));
   const tile = (slug: string): TileWeapon => ({
     slug,
     name: name(slug),
@@ -115,13 +124,54 @@ export function BuildPlanner() {
   return (
     <>
       {follow}
-      <div className="planner-search">
-        <WeaponSearch
-          variant="hero"
-          onSelect={(entry) => choose(entry.s)}
-          placeholder="Weapon to build, like Akjagara…"
-          label="Weapon to plan"
-        />
+      <ScreenHeader
+        title={
+          plan ? (
+            <>
+              <span className="screen-header__path">Foundry/</span>
+              <span className="planner-title" ref={title} tabIndex={-1} translate="no">
+                {name(plan.target)}
+              </span>
+            </>
+          ) : (
+            'Foundry'
+          )
+        }
+        context={
+          plan
+            ? undefined
+            : 'Pick a weapon to build: every weapon down the chain, what is left once your arsenal is counted, and what it costs.'
+        }
+        telemetry={
+          foundry &&
+          foundry.fastest > 0 && (
+            <div className="mastery-figures">
+              <Telemetry label="Fastest" value={shortTime(foundry.fastest)} />
+              {foundry.oneAtATime > foundry.fastest && (
+                <Telemetry label="One at a time" value={shortTime(foundry.oneAtATime)} />
+              )}
+              <Telemetry label="Credits" value={credits.toLocaleString('en-GB')} />
+            </div>
+          )
+        }
+      />
+      <div className="planner-bar">
+        <div className="planner-search">
+          <WeaponSearch
+            variant="hero"
+            onSelect={(entry) => choose(entry.s)}
+            placeholder="Weapon to build…"
+            label="Weapon to plan"
+          />
+        </div>
+        {plan && (
+          <p className="planner-bar__summary">
+            {held > 0 && <strong>You already have {held === 1 ? 'one' : held}: this plans another. </strong>}
+            {plan.lines.length - 1 === 0
+              ? 'No other weapons go into it.'
+              : `${plan.lines.length - 1} other ${plural(plan.lines.length - 1, 'weapon', 'weapons')} in the chain, ${plan.steps.length} ${plural(plan.steps.length, 'step', 'steps')} left.`}
+          </p>
+        )}
       </div>
 
       {!target && graph && (
@@ -142,102 +192,86 @@ export function BuildPlanner() {
 
       {plan && (
         <>
-          <section className="blueprint-head shape shape--frame" aria-labelledby="plan-title">
-            <div className="blueprint-head__tile">
-              <LiveTile weapon={tile(plan.target)} href={`/w/${plan.target}/`} named={false} />
-            </div>
-            <div className="blueprint-head__body">
-              <p className="blueprint-head__kicker">Target blueprint</p>
-              <h2 id="plan-title" className="blueprint-head__title" ref={title} tabIndex={-1} translate="no">
-                {name(plan.target)}
-              </h2>
-              <p className="muted">
-                {plan.lines.length - 1 === 0
-                  ? 'No other weapons go into it.'
-                  : `${plan.lines.length - 1} other ${plural(plan.lines.length - 1, 'weapon', 'weapons')} in the chain, ${plan.steps.length} ${plural(plan.steps.length, 'step', 'steps')} left.`}
-              </p>
-            </div>
-            {foundry && foundry.fastest > 0 && (
-              <div className="blueprint-head__time">
-                <Telemetry label="Fastest" value={shortTime(foundry.fastest)} />
-                {foundry.oneAtATime > foundry.fastest && (
-                  <Telemetry label="One at a time" value={shortTime(foundry.oneAtATime)} />
-                )}
-              </div>
-            )}
-          </section>
-          {foundry && foundry.fastest > 0 && (
-            <p className="verdict__footnote">
-              {longTime(foundry.fastest)} in the Foundry at best, starting each build as soon as what it
-              needs is ready: the Foundry runs any number at once.
-              {foundry.unknown.length > 0 &&
-                ` ${foundry.unknown.map(name).join(' and ')} ${plural(foundry.unknown.length, 'has', 'have')} no build time in the data, so ${plural(foundry.unknown.length, 'it is', 'they are')} not counted.`}
-            </p>
-          )}
-
-          <section className="section" aria-labelledby="plan-steps">
-            <h3 id="plan-steps" className="section-title">
+          <section aria-labelledby="plan-steps">
+            <h2 id="plan-steps" className="sr-only">
               Foundry queue
-            </h3>
+            </h2>
 
-            {(foundry ? foundry.stages : [{ number: 1, steps: plan.steps }]).map((stage, _, stages) => {
-              const [code, when] = stageLabel(stage.number, stages.length);
-              return (
-                <div key={stage.number} className="stage-tray">
-                  <h4 className="stage-tray__label">
-                    <span className="stage-tray__code">{code}</span>
-                    <span aria-hidden="true">{' // '}</span>
-                    <span className="sr-only">: </span>
-                    {when}
-                  </h4>
-                  <ol className="stage-tray__cards">
-                    {stage.steps.map((step) => {
-                      const verb = step.craftable ? 'Build' : 'Get';
-                      const isTarget = step.slug === plan.target;
-                      const seconds = recipes?.[step.slug]?.buildTime;
-                      const recipe = stepRecipe(step);
-                      const hasSlots = recipe.weapons.length > 0 || recipe.materials.length > 0;
-                      return (
-                        <li key={step.slug} className="blueprint blueprint--plan">
-                          <LiveTile weapon={tile(step.slug)} size="small" href={`/w/${step.slug}/`} named={false} />
-                          <div className="blueprint__body">
-                            <p className="blueprint__head">
-                              <span className="blueprint__name">
-                                {verb} {step.toMake > 1 ? `${step.toMake} ` : ''}
-                                <span translate="no">{name(step.slug)}</span>
-                              </span>
-                              {recipes && (
-                                <span className="blueprint__needs">
+            <div className="stages">
+              {(foundry ? foundry.stages : [{ number: 1, steps: plan.steps }]).map((stage, _, stages) => {
+                const [code, when] = stageLabel(stage.number, stages.length);
+                return (
+                  <div key={stage.number} className="stage-tray" data-wide={stage.steps.length > 1 || undefined}>
+                    <h3 className="stage-tray__label">
+                      <span className="stage-tray__code">{code}</span>
+                      <span aria-hidden="true">{' // '}</span>
+                      <span className="sr-only">: </span>
+                      {when}
+                    </h3>
+                    <ol className="stage-tray__cards">
+                      {stage.steps.map((step) => {
+                        const verb = step.craftable ? 'Build' : 'Get';
+                        const isTarget = step.slug === plan.target;
+                        const seconds = recipes?.[step.slug]?.buildTime;
+                        const recipe = stepRecipe(step);
+                        const hasSlots = recipe.weapons.length > 0 || recipe.materials.length > 0;
+                        const waits = waitsFor(step);
+                        return (
+                          <li key={step.slug} className="blueprint blueprint--plan">
+                            <LiveTile weapon={tile(step.slug)} href={`/w/${step.slug}/`} named={false} />
+                            <div className="blueprint__body">
+                              <p className="blueprint__head">
+                                <span className="blueprint__name">
+                                  {verb} {isTarget && held > 0 ? 'another ' : step.toMake > 1 ? `${step.toMake} ` : ''}
+                                  <span translate="no">{name(step.slug)}</span>
+                                </span>
+                              </p>
+                              <p className="blueprint__note">
+                                {step.usedFor.length > 0 &&
+                                  `For ${step.usedFor.map((u) => `${name(u.slug)} (${u.copies})`).join(', ')}. `}
+                                {step.have > 0 && `You have ${step.have} of the ${step.needed} needed.`}
+                              </p>
+                              {!isTarget && (
+                                <div className="blueprint__controls">
+                                  <StatusPicker slug={step.slug} name={name(step.slug)} size="small" />
+                                  {step.needed > 1 && <QtyStepper slug={step.slug} name={name(step.slug)} />}
+                                </div>
+                              )}
+                            </div>
+                            {hasSlots && (
+                              <div className="blueprint__slots">
+                                <RecipeSlots recipe={recipe} art={artFor(step)} />
+                              </div>
+                            )}
+                            {recipes && (
+                              <p className="blueprint__foot">
+                                {creditsFor(step) > 0 && <span>{creditsFor(step).toLocaleString('en-GB')} credits</span>}{' '}
+                                <span>
                                   {seconds
                                     ? `${shortTime(seconds)}${step.toMake > 1 ? ', all at once' : ''}`
                                     : 'Time unknown'}
+                                </span>{' '}
+                                <span className="blueprint__state" data-ready={waits.length === 0 || undefined}>
+                                  {waits.length === 0 ? 'Start now' : `Waits for ${listOf(waits)}`}
                                 </span>
-                              )}
-                            </p>
-                            <p className="blueprint__note">
-                              {step.usedFor.length > 0 &&
-                                `For ${step.usedFor.map((u) => `${name(u.slug)} (${u.copies})`).join(', ')}. `}
-                              {step.have > 0 && `You have ${step.have} of the ${step.needed} needed.`}
-                            </p>
-                            {!isTarget && (
-                              <div className="blueprint__controls">
-                                <StatusPicker slug={step.slug} name={name(step.slug)} size="small" />
-                                {step.needed > 1 && <QtyStepper slug={step.slug} name={name(step.slug)} />}
-                              </div>
+                              </p>
                             )}
-                          </div>
-                          {hasSlots && (
-                            <div className="blueprint__slots">
-                              <RecipeSlots recipe={recipe} art={artFor(step)} />
-                            </div>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </div>
-              );
-            })}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                );
+              })}
+            </div>
+            {foundry && foundry.fastest > 0 && (
+              <p className="verdict__footnote">
+                {longTime(foundry.fastest)} in the Foundry at best, starting each build as soon as what it
+                needs is ready: the Foundry runs any number at once.
+                {foundry.unknown.length > 0 &&
+                  ` ${foundry.unknown.map(name).join(' and ')} ${plural(foundry.unknown.length, 'has', 'have')} no build time in the data, so ${plural(foundry.unknown.length, 'it is', 'they are')} not counted.`}
+              </p>
+            )}
             <p className="verdict__footnote">
               Mark what you get as you go: copies you hold count towards the plan, and the steps below
               them drop away. Times assume you build every step; a weapon bought ready-made from the
@@ -247,9 +281,9 @@ export function BuildPlanner() {
 
           {plan.lines.length > 1 && (
             <section className="section" aria-labelledby="plan-all">
-              <h3 id="plan-all" className="section-title">
+              <h2 id="plan-all" className="section-title">
                 Every weapon in the chain
-              </h3>
+              </h2>
               <div className="table-wrap shape">
                 <table className="data-table">
                   <thead>
@@ -270,7 +304,9 @@ export function BuildPlanner() {
                           </Link>
                         </th>
                         <td>{line.needed}</td>
-                        <td className="cell-muted">{line.slug === plan.target ? 'n/a' : line.have}</td>
+                        <td className="cell-muted">
+                          {line.slug === plan.target ? (held > 0 ? `${held}, not counted` : 0) : line.have}
+                        </td>
                         <td>{line.toMake === 0 ? <span className="cell-muted">covered</span> : line.toMake}</td>
                       </tr>
                     ))}
@@ -282,9 +318,9 @@ export function BuildPlanner() {
 
           {totals && totals.length > 0 && (
             <section className="section" aria-labelledby="plan-resources">
-              <h3 id="plan-resources" className="section-title">
+              <h2 id="plan-resources" className="section-title">
                 Materials for the steps left
-              </h3>
+              </h2>
               <ul className="recipe-slots materials">
                 {totals.map((total) => (
                   <li key={total.name}>

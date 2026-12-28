@@ -7,7 +7,7 @@ export function ScreenHeader({
   context,
   telemetry,
 }: {
-  title: string;
+  title: React.ReactNode;
   context?: React.ReactNode;
   /** The screen's own figure, such as "Freeable 12". */
   telemetry?: React.ReactNode;

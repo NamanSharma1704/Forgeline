@@ -1310,7 +1310,7 @@ body:has(:is(.setup, .scanner)) .action-dock {
 .field-note__label,
 .foundry-slot__tag,
 .tree__label,
-.blueprint-head__kicker,
+.blueprint__foot,
 .setup-panel__state,
 .utility-bar__title,
 .demand__needed,
@@ -2509,8 +2509,9 @@ a.variant-tab:hover {
 /* ------------------------------------------------------------------ build planner */
 
 .planner-search {
+  flex: 1 1 480px;
+  min-width: 0;
   max-width: 680px;
-  margin-top: 28px;
 }
 
 .link-button {
@@ -2530,53 +2531,52 @@ a.variant-tab:hover {
 }
 
 /*
- * The Foundry (design plan 9): a blueprint header with the target's tile and its Foundry times,
- * then stage trays of blueprint cards, then the materials as Foundry slots.
+ * The Foundry (immersion plan 5.5): the target and its totals in the title line, the search with the
+ * plan in one sentence beside it, then the blueprint cards by stage, then the materials as slots.
  */
-.blueprint-head {
-  --shape-fill: var(--surface-1);
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px 24px;
-  margin-top: 28px;
-  padding: 16px 20px;
-}
-
-.blueprint-head__kicker {
-  color: var(--text-3);
-}
-
-.blueprint-head__title {
-  margin: 4px 0 6px;
-  font: 700 clamp(1.5rem, 3vw, 2rem) / 1.1 var(--font-display);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.blueprint-head__time {
+.planner-bar {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  margin-top: 16px;
 }
 
-@media (max-width: 759px) {
-  .blueprint-head {
-    grid-template-columns: 110px minmax(0, 1fr);
+.planner-bar__summary {
+  flex: 1 1 260px;
+  color: var(--text-2);
+}
+
+.planner-bar__summary strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/*
+ * The wall: two cards across from 1024 px. A stage with several cards takes the full row, and stages
+ * of one card share a row, still in the order to start them.
+ */
+.stages {
+  display: grid;
+  gap: 24px 12px;
+  margin-top: 20px;
+}
+
+.stage-tray {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .stages,
+  .stage-tray[data-wide] .stage-tray__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .blueprint-head__time {
+  .stage-tray[data-wide] {
     grid-column: 1 / -1;
-    justify-content: flex-start;
   }
-
-  .blueprint-head__time .telemetry-figure {
-    align-items: flex-start;
-  }
-}
-
-/* A stage tray: its code and when it starts, then its blueprint cards. */
-.stage-tray + .stage-tray {
-  margin-top: 28px;
 }
 
 .stage-tray__label {
@@ -2593,14 +2593,73 @@ a.variant-tab:hover {
 
 .stage-tray__cards {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* A step's card: its picture on blueprint squares, what it takes, and its credits, time and state. */
+@container (min-width: 421px) {
+  .blueprint--plan {
+    grid-template-columns: 140px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .blueprint--plan .blueprint__foot {
+    grid-row: 3;
+  }
+}
+
+.blueprint--plan .tile__art {
+  background:
+    linear-gradient(var(--border-hairline) 1px, transparent 1px) 0 0 / 14px 14px,
+    linear-gradient(90deg, var(--border-hairline) 1px, transparent 1px) 0 0 / 14px 14px;
+}
+
 .blueprint--plan .blueprint__slots {
   grid-column: 1 / -1;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* No recipe takes more than five things, so on a wide card they share one row. */
+.blueprint--plan .recipe-slots {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.blueprint--plan .foundry-slot {
+  width: 100%;
+  padding: 8px 4px;
+}
+
+.blueprint--plan .foundry-slot__well {
+  width: 46px;
+  height: 46px;
+}
+
+.blueprint__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: end;
+  grid-column: 1 / -1;
+  gap: 6px 20px;
+  margin: 0 -12px -12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-hairline);
+  background: var(--surface-1);
+  color: var(--text-2);
+}
+
+.blueprint__state {
+  margin-left: auto;
+}
+
+.blueprint__state[data-ready] {
+  color: var(--gold);
 }
 
 .blueprint__controls {
@@ -2614,6 +2673,15 @@ a.variant-tab:hover {
 @container (max-width: 420px) {
   .blueprint__controls {
     grid-column: 1 / -1;
+  }
+
+  .blueprint--plan .recipe-slots {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .blueprint__foot {
+    margin: 0 -10px -10px;
+    padding: 10px;
   }
 }
 
@@ -3548,7 +3616,7 @@ a.variant-tab:hover {
 
 .setup__title:focus,
 .scanner__outcome:focus,
-.blueprint-head__title:focus {
+.planner-title:focus {
   outline: none;
 }
 

@@ -1,7 +1,7 @@
 /**
  * What the build planner needs beyond the recipe graph, as a static file: /materials.json. For each
- * weapon, its non-weapon recipe components (blueprint, parts, resources) and its foundry time in
- * seconds. Generated at build time from data/index.json; weapons with neither are left out.
+ * weapon, its non-weapon recipe components (blueprint, parts, resources), its foundry time in seconds
+ * and its credits. Generated at build time from data/index.json; weapons with none are left out.
  */
 
 import type { RecipeFileEntry } from '@/data/recipe-file';
@@ -16,6 +16,7 @@ export function GET() {
         const entry: RecipeFileEntry = {
           ...(weapon.materials?.length ? { materials: weapon.materials } : {}),
           ...(weapon.buildTime ? { buildTime: weapon.buildTime } : {}),
+          ...(weapon.buildPrice ? { buildPrice: weapon.buildPrice } : {}),
         };
         return Object.keys(entry).length ? [[weapon.slug, entry]] : [];
       })

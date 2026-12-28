@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { BuildPlanner } from '@/components/BuildPlanner';
-import { ScreenHeader } from '@/components/shell/ScreenHeader';
 import { shareMetadata } from '@/data/site';
 
 const title = 'Build planner';
@@ -14,13 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function PlanPage() {
-  return (
-    <>
-      <ScreenHeader
-        title="Foundry"
-        context="Pick a weapon to build: every weapon down the chain, what is left once your arsenal is counted, and what it costs."
-      />
-      <BuildPlanner />
-    </>
-  );
+  return <BuildPlanner />;
 }
