@@ -1,11 +1,14 @@
 /**
  * Makes every raster icon from the one master picture, scripts/emblem.png (transparent, 1024 px high):
  *
- *   src/app/apple-icon.png        180 px, full bleed (iOS adds its own rounding)
+ *   public/icons/emblem.webp      the header's, at three times its 36 px
  *   public/icons/icon-192.png     manifest, purpose "any"
  *   public/icons/icon-512.png     manifest, purpose "any"
  *   public/icons/maskable-512.png manifest, purpose "maskable": the emblem inside the safe zone
- *   public/icons/emblem.webp      the header's, at three times its 36 px
+ *   src/app/apple-icon.png        180 px, full bleed (iOS adds its own rounding)
+ *
+ * The first three have no ground. The last two need one: Android crops its own shape out of the one, and
+ * iOS paints whatever is transparent in the other black.
  *
  * The browser tab's icon, src/app/icon.svg, is drawn by hand: the detail blurs at 16 px, so it is a
  * simple twin. From it comes src/app/favicon.ico (16, 32 and 48 px), for Safari and whatever else does not
@@ -23,21 +26,23 @@ const GROUND = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024"
   <rect width="1024" height="1024" fill="url(#g)"/>
 </svg>`);
 
+const NONE = { create: { width: 1024, height: 1024, channels: 4, background: '#0000' } };
+
 /** `fill` is how much of the square's height the emblem takes; small icons are lit a little brighter. */
-async function icon(file, size, fill, brightness = 1) {
+async function icon(file, size, fill, { ground = NONE, brightness = 1 } = {}) {
   const emblem = await sharp(at('scripts/emblem.png'))
     .resize({ height: Math.round(1024 * fill) })
     .modulate({ brightness })
     .toBuffer();
-  const square = await sharp(GROUND).composite([{ input: emblem }]).png().toBuffer();
-  await sharp(square).resize(size, size).sharpen({ sigma: 0.6 }).removeAlpha().toFile(at(file));
+  const square = await sharp(ground).composite([{ input: emblem }]).png().toBuffer();
+  await sharp(square).resize(size, size).sharpen({ sigma: 0.6 }).toFile(at(file));
 }
 
-await icon('src/app/apple-icon.png', 180, 0.84);
-await icon('public/icons/icon-192.png', 192, 0.92);
-await icon('public/icons/icon-512.png', 512, 0.88);
-await icon('public/icons/maskable-512.png', 512, 0.66);
-await icon('public/icons/emblem.webp', 108, 0.96, 1.12);
+await icon('public/icons/emblem.webp', 108, 1, { brightness: 1.12 });
+await icon('public/icons/icon-192.png', 192, 0.98);
+await icon('public/icons/icon-512.png', 512, 0.98);
+await icon('public/icons/maskable-512.png', 512, 0.66, { ground: GROUND });
+await icon('src/app/apple-icon.png', 180, 0.84, { ground: GROUND });
 
 /** An .ico is a six-byte header, one sixteen-byte entry per picture, then the pictures, here as PNG. */
 const sizes = [16, 32, 48];

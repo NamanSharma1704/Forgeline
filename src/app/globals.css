@@ -551,14 +551,19 @@ button.shape:focus-visible,
   color: var(--text);
 }
 
-/* It carries its own dark ground, so it reads the same in both themes; hover lifts it a little. */
+/* Silver on the dark theme, the same metal in shade on the light one; hover lifts it a little. */
 .wordmark__emblem {
   flex: none;
+  filter: brightness(var(--metal, 1));
   transition: filter var(--dur-fast) var(--ease-out);
 }
 
+:root[data-theme='light'] .wordmark__emblem {
+  --metal: 0.68;
+}
+
 .wordmark:hover .wordmark__emblem {
-  filter: brightness(1.15);
+  filter: brightness(calc(var(--metal, 1) * 1.15));
 }
 
 .segment-tabs {

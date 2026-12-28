@@ -1,1 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#150e19"/><g transform="translate(10 10) scale(.96)"><defs><linearGradient id="fl-metal" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".55" stop-color="#e8e3e3"/><stop offset="1" stop-color="#aaa6b2"/></linearGradient></defs><g fill="none" stroke="url(#fl-metal)" stroke-width="46"><path d="M335.7 76.9A196 196 0 0 1 335.7 435.1"/><path d="M176.3 76.9A196 196 0 0 0 176.3 435.1"/></g><path fill="url(#fl-metal)" d="M256 14l30 34-8 84 74 24 26 104-60-58-20 4 4 124-46 168-46-168 4-124-20-4-60 58 26-104 74-24-8-84z"/><path fill="#0c0610" d="M256 118l48 66-48 74-48-74z"/><path fill="#8fdcec" d="M256 138l34 46-34 52-34-52z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- No ground of its own: silver on a dark tab, dark steel on a light one. -->
+  <style>
+    .edge { stroke: #150e19 }
+    .hole { fill: #150e19 }
+    @media (prefers-color-scheme: light) {
+      .top { stop-color: #5b5368 }
+      .mid { stop-color: #40384c }
+      .foot { stop-color: #2a2333 }
+      .edge { stroke: none }
+      .hole { fill: #fff }
+      .crystal { fill: #1fa3c0 }
+    }
+  </style>
+  <defs>
+    <linearGradient id="metal" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="498">
+      <stop class="top" stop-color="#fff"/>
+      <stop class="mid" offset=".55" stop-color="#e8e3e3"/>
+      <stop class="foot" offset="1" stop-color="#aaa6b2"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" class="edge" stroke-width="70"><path d="M335.7 76.9A196 196 0 0 1 335.7 435.1"/><path d="M176.3 76.9A196 196 0 0 0 176.3 435.1"/></g>
+  <g fill="none" stroke="url(#metal)" stroke-width="48"><path d="M335.7 76.9A196 196 0 0 1 335.7 435.1"/><path d="M176.3 76.9A196 196 0 0 0 176.3 435.1"/></g>
+  <path class="edge" fill="url(#metal)" stroke-width="22" paint-order="stroke" stroke-linejoin="round" d="M256 14l30 34-8 84 74 24 26 104-60-58-20 4 4 124-46 168-46-168 4-124-20-4-60 58 26-104 74-24-8-84z"/>
+  <path class="hole" d="M256 118l48 66-48 74-48-74z"/>
+  <path class="crystal" fill="#8fdcec" d="M256 138l34 46-34 52-34-52z"/>
+</svg>
