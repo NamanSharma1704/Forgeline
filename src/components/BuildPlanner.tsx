@@ -253,8 +253,8 @@ export function BuildPlanner() {
                             )}
                             {recipes && (
                               <p className="blueprint__foot">
-                                {creditsFor(step) > 0 && <span>{creditsFor(step).toLocaleString('en-GB')} credits</span>}{' '}
-                                <span>
+                                {creditsFor(step) > 0 && <span className="blueprint__credits">{creditsFor(step).toLocaleString('en-GB')} credits</span>}{' '}
+                                <span className="blueprint__time">
                                   {seconds
                                     ? `${shortTime(seconds)}${step.toMake > 1 ? ', all at once' : ''}`
                                     : 'Time unknown'}

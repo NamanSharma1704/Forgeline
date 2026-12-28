@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useRef } from 'react';
 import { tally } from '@/store/arsenal';
 import { useArsenal } from '@/store/useArsenal';
 import { Icon } from '../Icon';
@@ -32,11 +33,25 @@ function MasteryReadout({ total }: { total: number }) {
  * with the current one lit, and the player's mastery, search and theme on the right. On phones it
  * shrinks to the emblem, the name and the theme switch; the screens and search move to the bottom
  * bar (4.6). The screen's own name is in its title line, so the tabs never shift to make room for it.
+ * It slides away five seconds after it was last used (game.css).
  */
 export function OrbiterBar({ weaponCount }: { weaponCount: number }) {
   const path = usePathname() ?? '/';
+  // A finger lands on the empty strip, the bar comes back under it, and the tap would press what is there now.
+  const recalled = useRef(false);
   return (
-    <header className="orbiter-bar">
+    <header
+      className="orbiter-bar"
+      onPointerDown={(event) => {
+        recalled.current = event.target === event.currentTarget;
+      }}
+      onClickCapture={(event) => {
+        // Keyboard clicks (detail 0) have no pointer before them.
+        if (!recalled.current || event.detail === 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
       <div className="container orbiter-bar__inner">
         <Link href="/" className="wordmark">
           <Emblem />

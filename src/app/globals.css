@@ -3260,7 +3260,7 @@ a.variant-tab:hover {
 
 .setup-panel__body {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 20px 32px;
   padding: 4px 18px 20px;
   border-top: 1px solid var(--border-hairline);
