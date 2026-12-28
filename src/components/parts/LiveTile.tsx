@@ -19,6 +19,7 @@ export function LiveTile({
   isNew = false,
   named,
   box,
+  children,
 }: {
   weapon: TileWeapon;
   size?: TileSize;
@@ -28,6 +29,7 @@ export function LiveTile({
   /** False where the name is already written beside the tile. */
   named?: boolean;
   box?: string;
+  children?: React.ReactNode;
 }) {
   const { ready, arsenal } = useArsenal();
   const known = ready && isArsenalSetUp(arsenal.entries);
@@ -43,6 +45,8 @@ export function LiveTile({
       status={known ? statusIn(arsenal, weapon.slug) : null}
       favourite={ready && favouriteIn(arsenal, weapon.slug)}
       count={ready ? arsenal.entries[weapon.slug]?.qty : undefined}
-    />
+    >
+      {children}
+    </ArsenalTile>
   );
 }

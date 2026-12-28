@@ -7,7 +7,7 @@ import { useArsenal } from '@/store/useArsenal';
 import { useRecipeGraph } from '@/store/useRecipeGraph';
 
 /**
- * The player's own figures, read from this browser, for the console's launchers (design plan 5).
+ * The player's own figures, read from this browser, for Home's mosaic (immersion plan 5.6).
  * Pages are pre-rendered with no arsenal, so each shows a prompt until the arsenal is read: never a
  * row of zeros presented as fact.
  */
@@ -27,7 +27,7 @@ export function SweepFigure() {
   if (!ready || held === 0 || safe === null) return <span className="launcher__figure">Sort what you hold</span>;
   return (
     <span className="launcher__figure">
-      <strong>{safe}</strong> {safe === 1 ? 'slot can be freed' : 'slots can be freed'}
+      <strong>{safe}</strong> {safe === 1 ? 'weapon can go' : 'weapons can go'}
     </span>
   );
 }

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../Icon';
 import { currentActions, keyAria, keyLabel, markMovedInApp, useActions, type ScreenAction } from './actions';
+import { growArtOnClick } from './growArt';
 import { focusScreenSearch, openSearchOverlay } from './search-bus';
 
 const isTyping = (target: EventTarget | null) =>
@@ -49,6 +50,11 @@ export function ActionDock() {
   useEffect(() => {
     if (path !== firstPath.current) markMovedInApp();
   }, [path]);
+
+  useEffect(() => {
+    document.addEventListener('click', growArtOnClick);
+    return () => document.removeEventListener('click', growArtOnClick);
+  }, []);
 
   const run = (action: ScreenAction) => {
     if (action.run) action.run();

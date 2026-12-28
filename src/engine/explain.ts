@@ -123,7 +123,7 @@ export function explain(verdict: Verdict, graph: RecipeGraph): Explanation {
       case 'mastered':
         return 'Already mastered';
       case 'held-unmastered':
-        return 'Owned: level it before selling that';
+        return 'Owned, not mastered: level it first';
     }
   };
   const notes =

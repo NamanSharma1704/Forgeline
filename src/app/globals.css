@@ -1291,6 +1291,64 @@ body:has(:is(.setup, .scanner)) .action-dock {
   margin: 40px 0 12px;
 }
 
+/* No line of text ends on one stray word. */
+p,
+dd {
+  text-wrap: pretty;
+}
+
+/* What the verdicts and the marks mean: the word as the site shows it, then what it says. */
+.legend {
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+  margin: 0;
+}
+
+.legend > div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 4px 20px;
+}
+
+@media (max-width: 559px) {
+  .legend > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.legend dt {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.legend__mark {
+  display: grid;
+  justify-items: start;
+  min-width: 34px;
+}
+
+.legend dd {
+  margin: 0;
+  color: var(--text-2);
+}
+
+/* A verdict's word in its colour, wherever it stands alone. */
+:is(.tile__verdict, .legend dt)[data-tone^='safe'] {
+  color: var(--safe);
+}
+
+:is(.tile__verdict, .legend dt)[data-tone='check'] {
+  color: var(--check);
+}
+
+:is(.tile__verdict, .legend dt)[data-tone='keep'] {
+  color: var(--keep);
+}
+
 @media (max-width: 559px) {
   .page-title {
     font-size: var(--step-3);
@@ -1516,15 +1574,15 @@ body:has(:is(.setup, .scanner)) .action-dock {
   color: var(--text-2);
 }
 
-/* ------------------------------------------------------------------ home: the Orbiter console */
+/* ------------------------------------------------------------------ home */
 
 /*
- * Home as the console (design plan 5): the question as the screen's title, the search under it,
- * then the quick-check grid beside the four launchers.
+ * Home (immersion plan 5.6), as the game's Codex menu: the question as the screen's title, the search
+ * under it, the four screens as a mosaic of pictures, then the shelves of weapons to check.
  */
 .console {
   max-width: 760px;
-  margin-top: 24px;
+  margin-top: 16px;
 }
 
 .console .search--hero .search__field {
@@ -1532,7 +1590,7 @@ body:has(:is(.setup, .scanner)) .action-dock {
 }
 
 .console__scopes {
-  margin-top: 14px;
+  margin-top: 10px;
 }
 
 .scope-tab .icon {
@@ -1544,35 +1602,137 @@ body:has(:is(.setup, .scanner)) .action-dock {
   color: var(--gold);
 }
 
-.console-grid {
+/* Four rows on a phone, after the shelves; two by two on a tablet; the mosaic from 1024 px. */
+.home {
   display: grid;
-  align-items: start;
-  gap: 32px;
-  margin-top: 40px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-@media (min-width: 1024px) {
-  .console-grid {
-    grid-template-columns: minmax(0, 1fr) 320px;
-  }
-}
-
-/* A wide monitor: half for the weapons, half for the four screens, two by two. */
-@media (min-width: 1440px) {
-  .console-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .launchers {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.console__shelf + .console__shelf {
+.mosaic {
+  display: grid;
+  grid-auto-rows: 76px;
+  gap: 12px;
+  order: 1;
   margin-top: 36px;
 }
 
-/* A shelf of Arsenal tiles, as many across as fit. */
+@media (min-width: 560px) {
+  .mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 116px;
+    order: 0;
+    margin-top: 18px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mosaic {
+    grid-template-columns: 1.2fr 1fr 1fr;
+  }
+
+  .launcher:first-child {
+    grid-row: span 2;
+  }
+
+  .launcher:last-child {
+    grid-column: span 2;
+  }
+}
+
+@media (min-width: 1440px) {
+  .mosaic {
+    grid-auto-rows: 150px;
+  }
+}
+
+/* The whole panel is the link. The words keep to the left, the picture to the right. */
+.launcher {
+  --shape-fill: var(--surface-1);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  gap: 4px 12px;
+  overflow: hidden;
+  padding: 16px 18px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.launcher__icon {
+  color: var(--gold);
+}
+
+.launcher__title {
+  align-self: center;
+  font: 700 1.0625rem / 1.2 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.launcher__figure {
+  grid-column: 2;
+  max-width: 17ch;
+  color: var(--text-2);
+  font: 500 0.75rem / 1.35 var(--font-mono);
+}
+
+.launcher__figure strong {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.launcher > :not(.weapon-art) {
+  position: relative;
+  z-index: 1;
+}
+
+/* It fades out before it reaches the words. */
+.launcher .weapon-art {
+  position: absolute;
+  top: 50%;
+  right: min(0px, (100% - 400px) / 2);
+  width: auto;
+  height: 160%;
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  mask-image: linear-gradient(90deg, transparent 15%, #000 50%);
+}
+
+@media (min-width: 1024px) {
+  .launcher:first-child {
+    align-content: start;
+  }
+
+  .launcher:first-child .weapon-art {
+    top: 58%;
+    height: 135%;
+    mask-image: none;
+  }
+
+  .launcher:last-child .weapon-art {
+    right: 6%;
+    height: 200%;
+  }
+}
+
+/* Side by side when there is more than one. */
+.shelves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 28px 24px;
+  margin-top: 26px;
+}
+
+.shelf {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.shelf .section-title {
+  margin-bottom: 12px;
+}
+
+/* A shelf of Arsenal tiles, as many across as fit; four in a half-width shelf. */
 .tile-row {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
@@ -1582,56 +1742,15 @@ body:has(:is(.setup, .scanner)) .action-dock {
   list-style: none;
 }
 
-/* The launchers: one panel per screen, its figure live, the whole panel the link. */
-.launchers {
-  display: grid;
-  align-content: start;
-  gap: 12px;
+@container (min-width: 420px) and (max-width: 640px) {
+  .shelf .tile-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
-.launcher {
-  --shape-fill: var(--surface-1);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 14px;
-  padding: 16px 18px;
-  color: var(--text);
-  text-decoration: none;
-}
-
-.launcher__icon {
-  grid-row: span 2;
-  color: var(--gold);
-}
-
-.launcher__title {
-  font: 700 0.9375rem / 1.2 var(--font-display);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.launcher__figure {
-  grid-column: 2;
+.tile__verdict {
   color: var(--text-2);
-  font: 500 0.75rem / 1.3 var(--font-mono);
-}
-
-.launcher__figure strong {
-  color: var(--gold);
-  font-weight: 700;
-}
-
-.launcher__open {
-  display: inline-flex;
-  grid-row: 1 / span 2;
-  grid-column: 3;
-  align-items: center;
-  gap: 6px;
-  color: var(--focus);
-  font: 600 0.6875rem / 1 var(--font-mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font: 600 0.75rem / 1.2 var(--font-body);
 }
 
 /* ------------------------------------------------------------------ verdict card */
@@ -5142,9 +5261,77 @@ button.tile {
   }
 }
 
+/* ------------------------------------------------------------------ from screen to screen */
+
+/*
+ * Immersion plan 5.8: a screen fades into the next in 150 ms, and a weapon opened from a tile grows
+ * from the tile's picture (shell/growArt.ts). The bars never move: each is its own layer, above the
+ * rest and swapped at once.
+ */
+.codex-frame .weapon-art {
+  view-transition-name: weapon-art;
+}
+
+.orbiter-bar {
+  view-transition-name: top-bar;
+}
+
+.bottom-bar {
+  view-transition-name: bottom-bar;
+}
+
+.action-dock {
+  view-transition-name: action-bar;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 150ms;
+}
+
+::view-transition-group(weapon-art) {
+  z-index: 1;
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-group(action-bar) {
+  z-index: 2;
+  animation: none;
+}
+
+::view-transition-group(top-bar),
+::view-transition-group(bottom-bar) {
+  z-index: 3;
+  animation: none;
+}
+
+::view-transition-old(top-bar),
+::view-transition-old(bottom-bar),
+::view-transition-old(action-bar) {
+  display: none;
+}
+
+::view-transition-new(top-bar),
+::view-transition-new(bottom-bar),
+::view-transition-new(action-bar) {
+  animation: none;
+}
+
 /* ------------------------------------------------------------------ motion preference */
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {

@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
+import { Icon } from '@/components/Icon';
 import { ScreenHeader } from '@/components/shell/ScreenHeader';
 import { COPYRIGHT_YEAR, shareMetadata } from '@/data/site';
 import { weaponIndex } from '@/data/weapons';
 import { day } from '@/format/date';
 
-const title = 'About the data';
+const title = 'About';
 const description =
-  'Where Forgeline gets its weapon recipes and pictures, how often they refresh, and how to report a mistake.';
+  'What the verdicts and marks mean, where Forgeline gets its weapon recipes and pictures, and how to report a mistake.';
 
 export const metadata: Metadata = {
   title,
@@ -17,7 +18,90 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <div className="prose">
-      <ScreenHeader title="About" context="Where this data comes from, how often it refreshes, and how to report a mistake." />
+      <ScreenHeader title="About" context="What the verdicts mean, where the data comes from, and how to report a mistake." />
+
+      <h2>What the verdicts mean</h2>
+      <dl className="legend">
+        <div>
+          <dt data-tone="safe">
+            <Icon name="safe" size={20} />
+            Safe to sell
+          </dt>
+          <dd>Nothing you still have to build needs it. A number after it is how many copies are spare.</dd>
+        </div>
+        <div>
+          <dt data-tone="keep">
+            <Icon name="keep" size={20} />
+            Keep
+          </dt>
+          <dd>Recipes you haven&apos;t finished need it. The number is how many copies to hold on to.</dd>
+        </div>
+        <div>
+          <dt data-tone="check">
+            <Icon name="check" size={20} />
+            Check
+          </dt>
+          <dd>
+            It goes into another weapon, and Forgeline doesn&apos;t know yet whether you have built that
+            one. Mark what you own and this becomes Keep or Safe.
+          </dd>
+        </div>
+        <div>
+          <dt data-tone="check">
+            <Icon name="check" size={20} />
+            Level it first
+          </dt>
+          <dd>
+            You could sell it, but you haven&apos;t mastered it. Level it fully first: the mastery stays
+            when the weapon goes.
+          </dd>
+        </div>
+      </dl>
+
+      <h2>What the marks mean</h2>
+      <dl className="legend">
+        <div>
+          <dt>
+            <span className="legend__mark" aria-hidden="true">
+              <span className="tile__owned-mark" />
+            </span>
+            Owned
+          </dt>
+          <dd>You have it and haven&apos;t mastered it yet.</dd>
+        </div>
+        <div>
+          <dt>
+            <span className="legend__mark tile__laurel">
+              <Icon name="laurel" size={18} />
+            </span>
+            Mastered
+          </dt>
+          <dd>You have it, levelled as far as it goes.</dd>
+        </div>
+        <div>
+          <dt>
+            <span className="legend__mark tile__star">
+              <Icon name="star" size={16} />
+            </span>
+            Favourite
+          </dt>
+          <dd>Slot Sweep never suggests selling it.</dd>
+        </div>
+        <div>
+          <dt>
+            <span className="legend__mark tile__count">×2</span>
+            Copies
+          </dt>
+          <dd>How many you hold, when it is more than one.</dd>
+        </div>
+        <div>
+          <dt>
+            <span className="legend__mark tile__mr">MR 7</span>
+            Mastery rank
+          </dt>
+          <dd>The rank you need before you can use it.</dd>
+        </div>
+      </dl>
 
       <h2>Source</h2>
       <p>

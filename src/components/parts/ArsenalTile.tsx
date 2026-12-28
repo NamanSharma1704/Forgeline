@@ -113,6 +113,7 @@ export function ArsenalTile({
   selected = false,
   named,
   box,
+  children,
   ...state
 }: {
   weapon: TileWeapon;
@@ -123,8 +124,15 @@ export function ArsenalTile({
   named?: boolean;
   /** An id for the family tree's wires to find this tile by. */
   box?: string;
+  /** More under the nameplate, such as a verdict. */
+  children?: React.ReactNode;
 } & TileState) {
-  const face = <TileFace weapon={weapon} size={size} named={named} {...state} />;
+  const face = (
+    <>
+      <TileFace weapon={weapon} size={size} named={named} {...state} />
+      {children}
+    </>
+  );
   const attributes = {
     className: 'tile',
     'data-selected': selected ? '' : undefined,

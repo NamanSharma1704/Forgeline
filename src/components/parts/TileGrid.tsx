@@ -5,6 +5,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { favouriteIn, statusIn } from '@/store/arsenal';
 import { useArsenal } from '@/store/useArsenal';
 import { Icon } from '../Icon';
+import { growArt } from '../shell/growArt';
 import { TileFace, tileAttributes, type TileWeapon } from './ArsenalTile';
 import { InspectPanel } from './InspectPanel';
 
@@ -49,7 +50,10 @@ export function TileGrid({
     setStop(slug);
     tiles.current.get(slug)?.focus();
   };
-  const open = (slug: string) => router.push(`/w/${slug}/`);
+  const open = (slug: string) => {
+    growArt(tiles.current.get(slug));
+    router.push(`/w/${slug}/`);
+  };
   // Back to the tile the panel came from, once the panel has gone.
   const close = useCallback(() => {
     const slug = current.current;

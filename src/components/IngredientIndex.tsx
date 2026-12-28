@@ -202,7 +202,7 @@ export function IngredientIndex({
                 <span className="demand__needed">
                   Needed <strong>×{row.totalCopies}</strong>
                 </span>
-                {row.intermediate && <span className="tile__tag">Intermediate</span>}
+                {row.intermediate && <span className="tile__tag">Needs building</span>}
                 <span className="demand__builds">
                   Builds <span translate="no">{row.builds.map((build) => build.name).join(', ')}</span>
                 </span>
