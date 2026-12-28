@@ -551,8 +551,7 @@ button.shape:focus-visible,
   color: var(--text);
 }
 
-/* The emblem is the crest (the app icon's artwork), drawn inline so it renders the same everywhere.
-   It carries its own dark panel, so it reads the same in both themes; hover lifts it a little. */
+/* It carries its own dark ground, so it reads the same in both themes; hover lifts it a little. */
 .wordmark__emblem {
   flex: none;
   transition: filter var(--dur-fast) var(--ease-out);

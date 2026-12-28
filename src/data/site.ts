@@ -24,7 +24,7 @@ const SHARE_IMAGE = {
   url: '/og-image.png',
   width: 1200,
   height: 630,
-  alt: 'The Forgeline crest beside the question "Can I sell this weapon?" and the three verdicts: safe to sell, check recipes, keep for build.',
+  alt: 'The Forgeline emblem, a silver blade in a broken ring, beside the question "Can I sell this?" and the three verdicts: safe to sell, check, keep.',
 };
 
 /**

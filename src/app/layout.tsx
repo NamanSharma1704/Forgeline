@@ -45,7 +45,7 @@ export const viewport: Viewport = {
   // Lets env(safe-area-inset-*) report the notch and home bar; without it they read 0.
   viewportFit: 'cover',
   // The dark ground. ThemeToggle puts the light one ahead of it.
-  themeColor: '#090b0e',
+  themeColor: '#0c0610',
 };
 
 /**
