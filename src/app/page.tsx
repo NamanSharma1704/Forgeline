@@ -12,8 +12,8 @@ import type { Weapon } from '@/data/types';
 import { allWeapons, getWeapon, ingredientWeapons, newWeapons, weaponsInSlot } from '@/data/weapons';
 import { createEvaluator, explain } from '@/engine';
 
-/** Weapons players check most, the ingredients they meet first. */
-const FIRST_CHECKS = ['bolto', 'lato', 'dual-skana', 'broken-war'];
+/** Weapons players meet early: three that recipes need, and one that none does, so both answers show. */
+const FIRST_CHECKS = ['bolto', 'lato', 'braton', 'broken-war'];
 
 const toTile = (weapon: Weapon): TileWeapon => ({
   slug: weapon.slug,

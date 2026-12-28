@@ -1,14 +1,8 @@
 'use client';
 
-import { useMemo } from 'react';
-import { createEvaluator, explain, isArsenalSetUp, type Explanation } from '@/engine';
-import { toEngineArsenal } from '@/store/arsenal';
-import { useArsenal } from '@/store/useArsenal';
-import { useRecipeGraph } from '@/store/useRecipeGraph';
+import { useVerdicts, type Answer } from '@/store/useVerdicts';
 import type { TileWeapon } from './ArsenalTile';
 import { LiveTile } from './LiveTile';
-
-export type Answer = Pick<Explanation, 'headline' | 'tone'>;
 
 /**
  * A shelf of weapons on Home, each tile with its verdict, since that is what Home asks. The page is
@@ -29,13 +23,9 @@ export function CheckShelf({
   answers?: Readonly<Record<string, Answer>>;
   isNew?: boolean;
 }) {
-  const { ready, arsenal } = useArsenal();
-  const entries = useMemo(() => toEngineArsenal(arsenal), [arsenal]);
-  const personal = ready && isArsenalSetUp(entries);
-  const { graph } = useRecipeGraph(personal || weapons.some((weapon) => !answers[weapon.slug]));
-  const evaluator = useMemo(() => (graph && ready ? createEvaluator(graph, entries) : null), [graph, ready, entries]);
+  const verdictOf = useVerdicts(weapons.some((weapon) => !answers[weapon.slug]));
   // One checked long ago may have been renamed since.
-  const known = weapons.filter((weapon) => !graph || graph.has(weapon.slug));
+  const known = weapons.filter((weapon) => !verdictOf || verdictOf(weapon.slug));
 
   return (
     <section className="shelf" aria-labelledby={id}>
@@ -44,8 +34,7 @@ export function CheckShelf({
       </h2>
       <ul className="tile-row">
         {known.map((weapon) => {
-          const answer: Answer | undefined =
-            graph && evaluator ? explain(evaluator.verdict(weapon.slug), graph) : answers[weapon.slug];
+          const answer = verdictOf?.(weapon.slug) ?? answers[weapon.slug];
           return (
             <li key={weapon.slug}>
               <LiveTile weapon={weapon} href={`/w/${weapon.slug}/`} isNew={isNew}>

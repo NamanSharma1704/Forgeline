@@ -1337,15 +1337,15 @@ dd {
 }
 
 /* A verdict's word in its colour, wherever it stands alone. */
-:is(.tile__verdict, .legend dt)[data-tone^='safe'] {
+:is(.tile__verdict, .search__verdict, .legend dt)[data-tone^='safe'] {
   color: var(--safe);
 }
 
-:is(.tile__verdict, .legend dt)[data-tone='check'] {
+:is(.tile__verdict, .search__verdict, .legend dt)[data-tone='check'] {
   color: var(--check);
 }
 
-:is(.tile__verdict, .legend dt)[data-tone='keep'] {
+:is(.tile__verdict, .search__verdict, .legend dt)[data-tone='keep'] {
   color: var(--keep);
 }
 
@@ -1560,8 +1560,11 @@ dd {
   font-size: var(--step--1);
 }
 
-.search__feeds {
-  color: var(--check);
+.search__verdict {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--step--1);
+  font-weight: 600;
 }
 
 .search__status {

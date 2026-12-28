@@ -4,12 +4,14 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation';
 import { SLOT_LABEL } from '@/data/types';
 import { createSearcher, type SearchEntry, type Searcher } from '@/search/rank';
+import { useVerdicts } from '@/store/useVerdicts';
 import { Icon } from './Icon';
 import { WeaponArt } from './WeaponArt';
 
 /**
- * The search box (spec 5.1): matches as you type, tolerates typos, shows each weapon's picture,
- * and opens the weapon's page, where the verdict is the first thing on screen.
+ * The search box (spec 5.1): matches as you type, tolerates typos, shows each weapon's picture and
+ * its verdict, and opens the weapon's page. Picking a weapon to build (`onSelect`) shows no verdicts:
+ * selling is not the question there.
  *
  * Follows the ARIA combobox pattern: the input keeps focus while arrow keys move the active
  * option, Enter opens it, Escape closes the list and then clears the field.
@@ -79,6 +81,8 @@ export function WeaponSearch({
   useEffect(() => {
     if (variant === 'hero') ensureLoaded();
   }, [variant, ensureLoaded]);
+
+  const verdictOf = useVerdicts(!onSelect && searcher !== null);
 
   const trimmed = query.trim();
   // With a filter (the home page's category strip), rank wider first so eight still survive it.
@@ -165,51 +169,55 @@ export function WeaponSearch({
     } else {
       panel = (
         <ul className="search__list" role="listbox" id={listId} aria-label="Weapons">
-          {results.map((entry, index) => (
-            <li key={entry.s} role="none">
-              {/* A link, so Ctrl+click and middle-click open the weapon in a new tab. */}
-              <a
-                href={`/w/${entry.s}/`}
-                id={optionId(index)}
-                role="option"
-                aria-selected={entry === activeEntry}
-                tabIndex={-1}
-                className="search__option"
-                // Keep focus in the input so the list does not close before the click lands.
-                onMouseDown={(event) => event.preventDefault()}
-                onMouseEnter={() => setActive(index)}
-                onClick={(event) => {
-                  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-                  event.preventDefault();
-                  go(entry);
-                }}
-              >
-                <WeaponArt
-                  decorative
-                  weapon={{
-                    name: entry.n,
-                    slot: entry.t,
-                    thumb: `img/thumb/${entry.s}.webp`,
-                    image: `img/${entry.s}.webp`,
+          {results.map((entry, index) => {
+            const answer = onSelect ? undefined : verdictOf?.(entry.s);
+            return (
+              <li key={entry.s} role="none">
+                {/* A link, so Ctrl+click and middle-click open the weapon in a new tab. */}
+                <a
+                  href={`/w/${entry.s}/`}
+                  id={optionId(index)}
+                  role="option"
+                  aria-selected={entry === activeEntry}
+                  tabIndex={-1}
+                  className="search__option"
+                  // Keep focus in the input so the list does not close before the click lands.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setActive(index)}
+                  onClick={(event) => {
+                    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                    event.preventDefault();
+                    go(entry);
                   }}
-                />
-                <span className="search__option-text">
-                  <span className="search__option-name" translate="no">
-                    {entry.n}
+                >
+                  <WeaponArt
+                    decorative
+                    weapon={{
+                      name: entry.n,
+                      slot: entry.t,
+                      thumb: `img/thumb/${entry.s}.webp`,
+                      image: `img/${entry.s}.webp`,
+                    }}
+                  />
+                  <span className="search__option-text">
+                    <span className="search__option-name" translate="no">
+                      {entry.n}
+                    </span>
+                    <span className="search__option-meta">
+                      {SLOT_LABEL[entry.t]}
+                      {entry.b > 0 && ` · used in ${entry.b} ${entry.b === 1 ? 'recipe' : 'recipes'}`}
+                    </span>
                   </span>
-                  <span className="search__option-meta">
-                    {SLOT_LABEL[entry.t]}
-                    {entry.b > 0 && (
-                      <span className="search__feeds">
-                        {' '}
-                        · used in {entry.b} {entry.b === 1 ? 'recipe' : 'recipes'}
-                      </span>
-                    )}
-                  </span>
-                </span>
-              </a>
-            </li>
-          ))}
+                  {answer && (
+                    <span className="search__verdict" data-tone={answer.tone}>
+                      <span className="sr-only">, </span>
+                      {answer.headline}
+                    </span>
+                  )}
+                </a>
+              </li>
+            );
+          })}
         </ul>
       );
     }
