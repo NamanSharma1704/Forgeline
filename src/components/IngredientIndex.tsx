@@ -126,7 +126,7 @@ export function IngredientIndex({
             name="q"
             label="Filter by weapon, or by what it builds"
             value={text}
-            placeholder="Weapon or what it builds…"
+            placeholder="Weapon or build…"
             onChange={(q) => setParams({ q })}
           />
           <SlotTabs slots={slots} value={slot} onChange={(next) => setParams({ slot: next === 'all' ? null : next })} />

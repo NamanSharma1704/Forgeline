@@ -528,6 +528,26 @@ body:has(.console) .search-trigger {
   text-transform: uppercase;
 }
 
+.filter-search input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+
+/* A menu is as wide as what it shows, not as its longest choice: the room goes to the search. */
+@media (min-width: 560px) {
+  .filter-search {
+    min-width: 13.5rem;
+  }
+
+  .filter-select {
+    flex: none;
+  }
+
+  .filter-select select {
+    width: auto;
+    field-sizing: content;
+  }
+}
+
 .filter-search .icon {
   right: 10px;
   left: auto;
@@ -1665,6 +1685,15 @@ a.foundry-slot:hover .foundry-slot__name {
   .filter-search input::placeholder {
     text-transform: none;
   }
+
+  /* The hint says what it is for, so its icon gives up the room. */
+  .filter-search .icon {
+    display: none;
+  }
+
+  .filter-search input {
+    padding-right: 10px;
+  }
 }
 
 @media (min-width: 760px) and (max-width: 1023px) {
@@ -1701,6 +1730,14 @@ a.foundry-slot:hover .foundry-slot__name {
 }
 
 @media (max-width: 339px) {
+  .arsenal-filters .filter-bar {
+    flex-wrap: wrap;
+  }
+
+  .arsenal-filters .filter-search {
+    flex-basis: 100%;
+  }
+
   .screen-header__title,
   .dossier__name,
   .dossier__identity .dossier__name {
